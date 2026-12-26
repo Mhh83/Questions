@@ -242,6 +242,11 @@
                 <span class="hidden sm:inline">نمونه پیش‌فرض</span>
             </button>
 
+            <button onclick="switchTab('ai')" class="flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-2 rounded-xl text-sm font-medium shadow-sm transition">
+                <i data-lucide="sparkles" class="w-4 h-4"></i>
+                <span>تولید با هوش مصنوعی</span>
+            </button>
+
             <button onclick="window.print()" class="flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-2 rounded-xl text-sm font-medium shadow-sm transition">
                 <i data-lucide="printer" class="w-4 h-4"></i>
                 <span>چاپ / ذخیره PDF</span>
@@ -268,6 +273,10 @@
                 <button onclick="switchTab('descriptive')" id="tab-btn-descriptive" class="tab-btn flex-1 py-2 px-2 rounded-lg text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition text-slate-600 hover:bg-slate-200/60">
                     <i data-lucide="award" class="w-4 h-4"></i>
                     <span>جدول توصیفی</span>
+                </button>
+                <button onclick="switchTab('ai')" id="tab-btn-ai" class="tab-btn flex-1 py-2 px-2 rounded-lg text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition text-slate-600 hover:bg-slate-200/60">
+                    <i data-lucide="sparkles" class="w-4 h-4"></i>
+                    <span>هوش مصنوعی</span>
                 </button>
             </div>
 
@@ -474,6 +483,83 @@
                     </div>
                 </div>
 
+                <div id="tab-content-ai" class="hidden space-y-4">
+                    <div class="rounded-2xl bg-indigo-50/70 border border-indigo-100 p-3.5 space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-xs font-extrabold text-indigo-900">حالت تولید سوال</span>
+                            <span id="aiModeBadge" class="text-[11px] px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold">آزمایشی محلی (بدون کلید)</span>
+                        </div>
+                        <p class="text-xs text-indigo-800/90 leading-relaxed">
+                            حالت محلی فقط نمونه‌های ساده می‌سازد و هوش مصنوعی نیست. برای ساخت واقعی سؤال ریاضی و فرمول‌ها، کلید Gemini را ثبت کنید و حالت محلی را خاموش کنید.
+                        </p>
+                        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                            <label class="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+                                <input id="aiLocalDemoToggle" type="checkbox" onchange="updateModeBadge()" class="rounded text-indigo-600 focus:ring-indigo-500">
+                                <span>حالت نمونهٔ محلی (بدون هوش مصنوعی)</span>
+                            </label>
+                            <button type="button" onclick="openConnectionModal()" class="px-3 py-1.5 rounded-lg bg-white border border-indigo-200 text-indigo-800 text-xs font-bold hover:bg-indigo-100">
+                                تنظیم کلید API
+                            </button>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="aiSourceText" class="block text-xs font-bold text-slate-700 mb-1.5">متن درس، مفاهیم یا اهداف آموزشی</label>
+                        <textarea id="aiSourceText" rows="4" class="w-full rounded-xl border border-slate-300 p-3 text-xs sm:text-sm focus:ring-2 focus:ring-indigo-500 outline-none" placeholder="مفاهیم اصلی درس یا متن آموزشی را وارد کنید..."></textarea>
+                    </div>
+
+                    <div class="rounded-xl border border-dashed border-indigo-300 bg-indigo-50/40 p-3 space-y-2">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <label for="aiPdfInput" class="text-xs font-bold text-indigo-900 cursor-pointer">📎 بارگذاری فایل PDF درس (اختیاری)</label>
+                            <input id="aiPdfInput" type="file" accept="application/pdf,.pdf" onchange="handlePdfUpload(event)" class="text-[11px] text-slate-600 file:ml-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:bg-indigo-600 file:text-white file:font-semibold cursor-pointer">
+                        </div>
+                        <div id="aiPdfPreview" class="hidden flex items-center justify-between gap-2 bg-white border border-indigo-200 rounded-lg px-2.5 py-1.5 text-xs">
+                            <span id="aiPdfFileName" class="text-slate-700 font-semibold truncate"></span>
+                            <button type="button" onclick="clearPdfUpload()" class="text-rose-600 hover:text-rose-800 font-bold shrink-0">حذف</button>
+                        </div>
+                        <p class="text-[11px] text-slate-500">برای تحلیل محتوای PDF، کلید Gemini را ثبت و حالت آزمایشی محلی را خاموش کنید.</p>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3 text-xs">
+                        <label class="block font-bold text-slate-700">پایه تحصیلی
+                            <select id="aiGrade" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 bg-white font-normal">
+                                <option value="پایه اول ابتدایی">پایه اول ابتدایی</option>
+                                <option value="پایه دوم ابتدایی">پایه دوم ابتدایی</option>
+                                <option value="پایه سوم ابتدایی">پایه سوم ابتدایی</option>
+                                <option value="پایه چهارم ابتدایی">پایه چهارم ابتدایی</option>
+                                <option value="پایه پنجم ابتدایی" selected>پایه پنجم ابتدایی</option>
+                                <option value="پایه ششم ابتدایی">پایه ششم ابتدایی</option>
+                                <option value="متوسطه اول">متوسطه اول</option>
+                            </select>
+                        </label>
+                        <label class="block font-bold text-slate-700">تعداد سوال
+                            <input id="aiCount" type="number" min="1" max="15" value="3" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 font-normal">
+                        </label>
+                    </div>
+
+                    <fieldset>
+                        <legend class="block text-xs font-bold text-slate-700 mb-1.5">انواع سوال درخواستی</legend>
+                        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
+                            <label class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 cursor-pointer"><input type="checkbox" value="descriptive" checked class="ai-type rounded text-indigo-600"><span>تشریحی</span></label>
+                            <label class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 cursor-pointer"><input type="checkbox" value="mcq" checked class="ai-type rounded text-indigo-600"><span>چهارگزینه‌ای</span></label>
+                            <label class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 cursor-pointer"><input type="checkbox" value="fill" checked class="ai-type rounded text-indigo-600"><span>جای خالی</span></label>
+                            <label class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 cursor-pointer"><input type="checkbox" value="tf" class="ai-type rounded text-indigo-600"><span>صحیح / غلط</span></label>
+                            <label class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 cursor-pointer"><input type="checkbox" value="match" class="ai-type rounded text-indigo-600"><span>وصل‌کردنی</span></label>
+                            <label class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 cursor-pointer"><input type="checkbox" value="math" checked class="ai-type rounded text-indigo-600"><span>ریاضی</span></label>
+                        </div>
+                    </fieldset>
+
+                    <div class="space-y-2 text-xs">
+                        <label class="flex items-center gap-2 cursor-pointer"><input id="aiConceptualEmphasis" type="checkbox" checked class="rounded text-indigo-600"><span>تاکید بر سوالات مفهومی و موقعیتی</span></label>
+                        <label class="flex items-center gap-2 cursor-pointer"><input id="aiAppendMode" type="checkbox" class="rounded text-indigo-600"><span>افزودن به سوالات فعلی (در غیر این صورت جایگزین می‌شوند)</span></label>
+                    </div>
+
+                    <button id="btnGenerateAI" type="button" onclick="generateQuestionsWithAI()" class="w-full py-3 rounded-xl bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 text-white font-bold text-sm shadow-md transition">
+                        ✨ تولید خودکار سوال
+                    </button>
+                    <p id="aiStatusText" role="status" aria-live="polite" class="text-xs text-slate-500 text-center min-h-[18px]"></p>
+                </div>
+
             </div>
         </aside>
 
@@ -494,6 +580,26 @@
         </section>
 
     </main>
+
+    <div id="connectionModal" class="no-print fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl border border-slate-200 space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="text-base font-extrabold text-slate-900">تنظیمات اتصال به Gemini API</h3>
+                <button type="button" onclick="closeConnectionModal()" class="text-slate-400 hover:text-slate-700 font-bold" aria-label="بستن">✕</button>
+            </div>
+            <p class="text-xs text-slate-600 leading-relaxed">کلید API فقط در حافظه محلی همین مرورگر ذخیره می‌شود. بدون کلید نیز حالت آزمایشی محلی در دسترس است.</p>
+            <label class="block text-xs font-bold text-slate-700">کلید Gemini API
+                <input id="modalApiKey" type="password" autocomplete="off" placeholder="AIza..." class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+            </label>
+            <div class="flex items-center justify-between gap-2 pt-2">
+                <button type="button" onclick="clearApiKey()" class="px-3 py-2 rounded-xl bg-rose-50 text-rose-700 text-xs font-bold hover:bg-rose-100">پاک کردن کلید</button>
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="closeConnectionModal()" class="px-3 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">انصراف</button>
+                    <button type="button" onclick="saveApiKey()" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700">ذخیره تنظیمات</button>
+                </div>
+            </div>
+        </div>
+    </div>
 
     <!-- کادر پیام (Toast Notification) جایگزین alert -->
     <div id="toast-box" class="no-print fixed bottom-5 left-5 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl text-sm font-medium flex items-center gap-2.5 transform translate-y-20 opacity-0 transition-all duration-300 z-50">
@@ -605,6 +711,7 @@
 
         let appState = JSON.parse(JSON.stringify(defaultState));
         let isMobilePreview = false;
+        let uploadedPdf = null;
 
         function createQuestionImage(src) {
             return {
@@ -730,7 +837,7 @@
 
         // جابه‌جایی بین تب‌های ویرایشگر
         function switchTab(tabName) {
-            ['header', 'questions', 'descriptive'].forEach(t => {
+            ['header', 'questions', 'descriptive', 'ai'].forEach(t => {
                 const content = document.getElementById(`tab-content-${t}`);
                 const btn = document.getElementById(`tab-btn-${t}`);
                 if (t === tabName) {
@@ -843,6 +950,423 @@
             pageBorderWidthInput.value = pageBorderWidth;
             saveToStorage();
             renderPaper();
+        }
+
+        function handlePdfUpload(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+            if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
+                showToast('لطفاً فقط فایل PDF انتخاب کنید.');
+                event.target.value = '';
+                return;
+            }
+            if (file.size > 15 * 1024 * 1024) {
+                showToast('حجم فایل PDF نباید بیشتر از ۱۵ مگابایت باشد.');
+                event.target.value = '';
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = () => {
+                const base64 = String(reader.result || '').split(',')[1] || '';
+                if (!base64) {
+                    showToast('محتوای فایل PDF خوانده نشد.');
+                    return;
+                }
+                uploadedPdf = { name: file.name, mimeType: 'application/pdf', base64 };
+                document.getElementById('aiPdfFileName').textContent = `${file.name} (${Math.max(1, Math.round(file.size / 1024))} KB)`;
+                document.getElementById('aiPdfPreview').classList.remove('hidden');
+                showToast('فایل PDF پیوست شد.');
+            };
+            reader.onerror = () => showToast('خطا در خواندن فایل PDF.');
+            reader.readAsDataURL(file);
+        }
+
+        function clearPdfUpload() {
+            uploadedPdf = null;
+            document.getElementById('aiPdfInput').value = '';
+            document.getElementById('aiPdfPreview').classList.add('hidden');
+            document.getElementById('aiPdfFileName').textContent = '';
+        }
+
+        function getApiKey() {
+            return localStorage.getItem('GEMINI_API_KEY') || '';
+        }
+
+        function updateModeBadge() {
+            const hasKey = Boolean(getApiKey().trim());
+            const localDemo = document.getElementById('aiLocalDemoToggle').checked;
+            const badge = document.getElementById('aiModeBadge');
+            if (hasKey && !localDemo) {
+                badge.textContent = 'کلید ثبت شده؛ اتصال بررسی نشده';
+                badge.className = 'text-[11px] px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-800 font-bold';
+            } else if (hasKey) {
+                badge.textContent = 'کلید ثبت شده؛ حالت نمونه روشن';
+                badge.className = 'text-[11px] px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-800 font-bold';
+            } else {
+                badge.textContent = 'بدون کلید؛ حالت نمونه';
+                badge.className = 'text-[11px] px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold';
+            }
+        }
+
+        function openConnectionModal() {
+            document.getElementById('modalApiKey').value = getApiKey();
+            document.getElementById('connectionModal').classList.remove('hidden');
+        }
+
+        function closeConnectionModal() {
+            document.getElementById('connectionModal').classList.add('hidden');
+        }
+
+        function saveApiKey() {
+            const key = document.getElementById('modalApiKey').value.trim();
+            if (key) {
+                localStorage.setItem('GEMINI_API_KEY', key);
+                showToast('کلید Gemini API در مرورگر ذخیره شد.');
+            } else {
+                localStorage.removeItem('GEMINI_API_KEY');
+                showToast('کلید پاک شد؛ حالت آزمایشی محلی فعال است.');
+            }
+            updateModeBadge();
+            closeConnectionModal();
+        }
+
+        function clearApiKey() {
+            localStorage.removeItem('GEMINI_API_KEY');
+            document.getElementById('modalApiKey').value = '';
+            updateModeBadge();
+            showToast('کلید Gemini API پاک شد.');
+        }
+
+        function generateLocalQuestions(sourceText, grade, count, types, conceptual) {
+            const clean = (sourceText || 'مفاهیم اصلی درس').replace(/\s+/g, ' ').trim();
+            const topics = clean.split(/[،.؛\n]+/).map(text => text.trim()).filter(text => text.length > 3).slice(0, 4);
+            if (!topics.length) topics.push('مفهوم اول درس', 'کاربرد در زندگی روزمره');
+
+            const questions = [];
+            for (let i = 0; i < count; i++) {
+                const type = types[i % types.length] || 'descriptive';
+                const topic = topics[i % topics.length];
+                const prefix = conceptual ? 'با توجه به موقعیت زیر و درک مفهومی، ' : '';
+                if (type === 'mcq') {
+                    questions.push({
+                        type, topic,
+                        text: `${prefix}کدام گزینه درباره «${topic}» در ${grade} دقیق‌تر است؟`,
+                        options: ['ارتباط منطقی و کاربردی با مسئله دارد', 'فقط در حالت استثنا و بدون شرط درست است', 'هیچ ارتباطی با مفاهیم درس ندارد', 'همیشه برابر با صفر است']
+                    });
+                } else if (type === 'tf') {
+                    questions.push({ type, topic, text: `در ${grade}، بررسی «${topic}» به ما کمک می‌کند تا راه‌حل را راستی‌آزمایی کنیم.` });
+                } else if (type === 'fill') {
+                    questions.push({ type, topic, text: `مهم‌ترین ویژگی «${topic}» در حل مسئله عبارت است از .................... .` });
+                } else if (type === 'match') {
+                    questions.push({
+                        type, topic,
+                        text: `مفاهیم مرتبط با «${topic}» را به توضیح متناظر وصل کنید.`,
+                        pairs: [{ left: topic, right: 'هدف آموزشی اصلی' }, { left: 'نمایش تصویری', right: 'درک شهودی مفهوم' }]
+                    });
+                } else if (type === 'math') {
+                    continue;
+                } else {
+                    questions.push({ type: 'descriptive', topic, text: `${prefix}مفهوم «${topic}» را به زبان ساده برای یک هم‌کلاسی در ${grade} توضیح دهید.` });
+                }
+            }
+            return { topics, questions };
+        }
+
+        async function callGeminiAPI(apiKey, prompt, pdfAttachment) {
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${encodeURIComponent(apiKey)}`;
+            const parts = [{ text: prompt }];
+            if (pdfAttachment && pdfAttachment.base64) {
+                parts.push({ inlineData: { mimeType: pdfAttachment.mimeType || 'application/pdf', data: pdfAttachment.base64 } });
+            }
+            const payload = {
+                contents: [{ role: 'user', parts }],
+                generationConfig: {
+                    responseMimeType: 'application/json',
+                    responseSchema: {
+                        type: 'OBJECT',
+                        properties: {
+                            topics: { type: 'ARRAY', items: { type: 'STRING' } },
+                            questions: {
+                                type: 'ARRAY',
+                                items: {
+                                    type: 'OBJECT',
+                                    properties: {
+                                        type: { type: 'STRING' },
+                                        topic: { type: 'STRING' },
+                                        text: { type: 'STRING' },
+                                        options: { type: 'ARRAY', items: { type: 'STRING' } },
+                                        pairs: {
+                                            type: 'ARRAY',
+                                            items: {
+                                                type: 'OBJECT',
+                                                properties: { left: { type: 'STRING' }, right: { type: 'STRING' } },
+                                                required: ['left', 'right']
+                                            }
+                                        },
+                                        mathComponents: {
+                                            type: 'ARRAY',
+                                            items: {
+                                                type: 'OBJECT',
+                                                properties: {
+                                                    type: { type: 'STRING' },
+                                                    expression: { type: 'STRING' },
+                                                    start: { type: 'NUMBER' },
+                                                    end: { type: 'NUMBER' },
+                                                    step: { type: 'NUMBER' },
+                                                    points: { type: 'STRING' },
+                                                    shape: { type: 'STRING' },
+                                                    labels: { type: 'STRING' },
+                                                    xMin: { type: 'NUMBER' },
+                                                    xMax: { type: 'NUMBER' },
+                                                    yMin: { type: 'NUMBER' },
+                                                    yMax: { type: 'NUMBER' },
+                                                    gridStep: { type: 'NUMBER' },
+                                                    coordinates: { type: 'STRING' },
+                                                    lines: { type: 'STRING' },
+                                                    content: { type: 'STRING' }
+                                                },
+                                                required: ['type']
+                                            }
+                                        }
+                                    },
+                                    required: ['type', 'topic', 'text']
+                                }
+                            }
+                        },
+                        required: ['topics', 'questions']
+                    }
+                }
+            };
+            const response = await fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            if (!response.ok) {
+                const rawError = await response.text();
+                let detail = rawError;
+                if (rawError) {
+                    try {
+                        const errorBody = JSON.parse(rawError);
+                        detail = errorBody?.error?.message || rawError;
+                    } catch {
+                        detail = rawError;
+                    }
+                }
+                detail = detail.replace(/AIza[0-9A-Za-z_-]{20,}/g, '[API key redacted]');
+                throw new Error(`HTTP ${response.status}${detail ? `: ${detail.slice(0, 240)}` : ''}`);
+            }
+            const data = await response.json();
+            const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+            if (!raw) throw new Error('Gemini returned an empty response');
+            return JSON.parse(raw);
+        }
+
+        function normalizeGeneratedMathComponents(question) {
+            const rawComponents = Array.isArray(question.mathComponents)
+                ? question.mathComponents
+                : Array.isArray(question.math?.components) ? question.math.components : [];
+            const components = [];
+            const widths = { formula: 70, numberLine: 85, geometry: 65, arithmetic: 45, dataTable: 100, chart: 75 };
+            const numeric = (value, fallback) => {
+                if (value === '' || value === null || value === undefined) return fallback;
+                const parsed = normalizeMathNumber(value);
+                return parsed === null ? fallback : parsed;
+            };
+
+            rawComponents.slice(0, 4).forEach(item => {
+                if (!item || typeof item !== 'object') return;
+                const type = item.type;
+                const source = item.data && typeof item.data === 'object' ? item.data : item;
+                let data;
+                if (type === 'formula') {
+                    const expression = String(source.expression || '').trim().slice(0, 500);
+                    if (!expression) return;
+                    data = { expression };
+                } else if (type === 'numberLine') {
+                    let start = numeric(source.start, 0);
+                    let end = numeric(source.end, 10);
+                    let step = numeric(source.step, 1);
+                    if (end <= start || step <= 0 || (end - start) / step > 40) {
+                        start = 0;
+                        end = 10;
+                        step = 1;
+                    }
+                    data = { start, end, step, points: String(source.points || '').slice(0, 200) };
+                } else if (type === 'geometry') {
+                    const shapes = ['triangle', 'square', 'rectangle', 'circle', 'angle', 'coordinate-plane'];
+                    const shape = shapes.includes(source.shape) ? source.shape : 'triangle';
+                    let xMin = numeric(source.xMin, -5);
+                    let xMax = numeric(source.xMax, 5);
+                    let yMin = numeric(source.yMin, -5);
+                    let yMax = numeric(source.yMax, 5);
+                    let gridStep = numeric(source.gridStep, 1);
+                    if (xMax <= xMin || yMax <= yMin || gridStep <= 0 ||
+                        (xMax - xMin) / gridStep > 40 || (yMax - yMin) / gridStep > 40) {
+                        xMin = -5;
+                        xMax = 5;
+                        yMin = -5;
+                        yMax = 5;
+                        gridStep = 1;
+                    }
+                    data = {
+                        shape,
+                        labels: String(source.labels || 'A, B, C').slice(0, 100),
+                        xMin, xMax, yMin, yMax, gridStep,
+                        coordinates: String(source.coordinates || '').slice(0, 500)
+                    };
+                } else if (type === 'arithmetic') {
+                    const lines = String(source.lines || '').trim().slice(0, 1000);
+                    if (!lines) return;
+                    data = { lines };
+                } else if (type === 'dataTable' || type === 'chart') {
+                    const content = String(source.content || '').trim().slice(0, 1500);
+                    if (!content) return;
+                    data = { content };
+                } else {
+                    return;
+                }
+
+                const component = createMathComponent(
+                    type,
+                    data,
+                    5,
+                    nextMathComponentY(components),
+                    widths[type]
+                );
+                if (component) components.push(component);
+            });
+            return components;
+        }
+
+        async function generateQuestionsWithAI() {
+            const sourceText = document.getElementById('aiSourceText').value.trim();
+            const grade = document.getElementById('aiGrade').value;
+            const count = Math.max(1, Math.min(15, Number(document.getElementById('aiCount').value) || 3));
+            const conceptual = document.getElementById('aiConceptualEmphasis').checked;
+            const appendMode = document.getElementById('aiAppendMode').checked;
+            const localDemo = document.getElementById('aiLocalDemoToggle').checked;
+            const selectedTypes = Array.from(document.querySelectorAll('.ai-type:checked')).map(input => input.value);
+            const types = selectedTypes.length ? selectedTypes : ['descriptive', 'mcq'];
+            const button = document.getElementById('btnGenerateAI');
+            const status = document.getElementById('aiStatusText');
+            const apiKey = getApiKey().trim();
+
+            if (types.includes('math') && (!apiKey || localDemo)) {
+                status.textContent = 'برای تولید واقعی سؤال ریاضی، کلید Gemini را ثبت کنید و حالت نمونهٔ محلی را خاموش کنید.';
+                showToast('سؤال ریاضی آماده جایگزین هوش مصنوعی نمی‌شود؛ Gemini را فعال کنید.');
+                return;
+            }
+
+            button.disabled = true;
+            button.textContent = '⏳ در حال تولید سوال...';
+            status.textContent = '';
+            let result;
+            try {
+                if (apiKey && !localDemo) {
+                    const pdfNote = uploadedPdf ? `\nفایل PDF پیوست‌شده (${uploadedPdf.name}) را بررسی و سوال‌ها را از محتوای آن استخراج کن.` : '';
+                    const prompt = `برای ${grade} بر اساس متن یا فایل زیر دقیقاً ${count} سوال امتحانی بساز. انواع مجاز: ${types.join(', ')}. تاکید مفهومی: ${conceptual}.${pdfNote}
+اگر متن سؤال یا گزینهٔ چهارگزینه‌ای فرمول یا عبارت ریاضی دارد، آن را داخل $...$ بنویس تا در برگه درست نمایش داده شود؛ مثال: $\\frac{1}{2}$ یا $x^2$. بقیهٔ متن را معمولی بنویس.
+برای هر سوال از نوع math، علاوه بر متن سوال، حتماً mathComponents مناسب بساز (حداقل یک جزء و حداکثر دو جزء مرتبط). انواع جزء مجاز: formula، numberLine، geometry، arithmetic، dataTable و chart. برای فرمول از expression با نمادهای ریاضی یا نگارش لاتکِ پشتیبانی‌شده مانند \\frac{a}{b}، \\sqrt{x}، x^2 و \\times استفاده کن. برای محور اعداد فیلدهای start/end/step/points، برای شکل فیلدهای shape/labels و در صورت صفحه مختصات xMin/xMax/yMin/yMax/gridStep/coordinates، برای عملیات ستونی lines، و برای جدول یا نمودار content را با داده‌های درست و مرتبط پر کن. از ساخت ابزار نامرتبط خودداری کن. برای سؤال‌های غیرریاضی mathComponents را خالی بگذار.
+متن:\n${sourceText || appState.meta.subject}`;
+                    result = await callGeminiAPI(apiKey, prompt, uploadedPdf);
+                } else {
+                    const seed = sourceText || (uploadedPdf ? uploadedPdf.name.replace(/\.pdf$/i, '') : appState.meta.subject);
+                    result = generateLocalQuestions(seed, grade, count, types, conceptual);
+                    status.textContent = uploadedPdf
+                        ? `فایل «${uploadedPdf.name}» پیوست است؛ برای تحلیل محتوای PDF، کلید Gemini را ثبت و حالت آزمایشی را خاموش کنید.`
+                        : 'سوال‌ها با حالت آزمایشی محلی تولید شدند.';
+                }
+            } catch (error) {
+                const reason = error instanceof Error ? error.message.slice(0, 180) : 'خطای نامشخص';
+                if (types.includes('math')) {
+                    status.textContent = `اتصال Gemini ناموفق بود (${reason})؛ سؤال ریاضی اضافه نشد. کلید و اتصال را بررسی کنید.`;
+                    showToast('Gemini پاسخ نداد؛ جزئیات خطا در پیام بالای دکمه آمده است.');
+                    return;
+                }
+                result = generateLocalQuestions(sourceText || appState.meta.subject, grade, count, types, conceptual);
+                status.textContent = `Gemini پاسخ نداد (${reason})؛ به‌جای آن نمونهٔ محلی ساخته شد.`;
+            } finally {
+                button.disabled = false;
+                button.textContent = '✨ تولید خودکار سوال';
+            }
+
+            const typeMap = { descriptive: 'descriptive', mcq: 'mcq', fill: 'blank', blank: 'blank', tf: 'tf', match: 'matching', matching: 'matching', math: 'math' };
+            const generatedQuestions = (Array.isArray(result.questions) ? result.questions : []).slice(0, count)
+                .filter(question => question && typeof question.text === 'string' && question.text.trim())
+                .map((question, index) => {
+                    const type = typeMap[question.type] || 'descriptive';
+                    const pairs = Array.isArray(question.pairs)
+                        ? question.pairs.filter(pair => pair && typeof pair.left === 'string' && typeof pair.right === 'string')
+                        : [];
+                    const defaultPairs = pairs.length ? pairs : [
+                        { left: question.topic || 'مفهوم', right: 'توضیح مرتبط' },
+                        { left: 'نمونه کاربردی', right: 'درک مفهوم' }
+                    ];
+                    const normalized = {
+                        id: `q_ai_${Date.now()}_${index}`,
+                        type,
+                        text: question.text.trim(),
+                        skill: question.topic || (Array.isArray(result.topics) && result.topics[0]) || 'مبحث آموزشی',
+                        extraSpace: type === 'descriptive' || type === 'math' ? 70 : 12,
+                        images: [],
+                        options: type === 'mcq' && Array.isArray(question.options) ? question.options : []
+                    };
+                    if (type === 'matching') {
+                        normalized.matching = {
+                            leftItems: defaultPairs.map(pair => pair.left),
+                            rightItems: defaultPairs.map(pair => pair.right)
+                        };
+                    }
+                    if (type === 'math') {
+                        normalized.math = {
+                            components: normalizeGeneratedMathComponents(question),
+                            answerType: 'steps'
+                        };
+                    }
+                    return normalized;
+                })
+                .filter(question => question.type !== 'math' || question.math.components.length > 0);
+
+            if (!generatedQuestions.length) {
+                const mathMissingTools = Array.isArray(result.questions) && result.questions.some(question =>
+                    question && typeMap[question.type] === 'math' && normalizeGeneratedMathComponents(question).length === 0
+                );
+                status.textContent = mathMissingTools
+                    ? 'Gemini سؤال ریاضی را بدون فرمول یا ابزار فرستاد؛ سؤال اضافه نشد. دوباره تولید کنید.'
+                    : 'سوالی از پاسخ دریافت نشد؛ متن یا تنظیمات را بررسی کنید و دوباره تلاش کنید.';
+                showToast(mathMissingTools ? 'سؤال ریاضی بدون ابزار از برگه کنار گذاشته شد.' : 'سوالی برای افزودن تولید نشد.');
+                return;
+            }
+
+            appState.questions = appendMode
+                ? appState.questions.concat(generatedQuestions)
+                : generatedQuestions;
+
+            const topics = Array.isArray(result.topics)
+                ? result.topics.filter(topic => typeof topic === 'string' && topic.trim()).slice(0, 6)
+                : [];
+            if (topics.length) {
+                appState.descriptive.rows = topics.map((objective, index) => ({
+                    id: `d_ai_${Date.now()}_${index}`,
+                    objective,
+                    level: '',
+                    comment: ''
+                }));
+            }
+            appState.meta.grade = grade;
+            document.getElementById('inp-grade').value = grade;
+            saveToStorage();
+            renderQuestionsEditor();
+            renderDescriptiveEditor();
+            renderPaper();
+            if (!status.textContent) {
+                status.textContent = uploadedPdf
+                    ? `سوال‌ها با Gemini از فایل PDF «${uploadedPdf.name}» تولید شدند.`
+                    : 'سوال‌ها با Gemini تولید شدند.';
+            }
+            showToast(`${generatedQuestions.length} سوال تولید و به برگه اضافه شد.`);
         }
 
         // افزودن سوال جدید
@@ -1238,7 +1762,7 @@
             return toPersianDigits(Number.isInteger(value) ? String(value) : Number(value.toFixed(3)).toString());
         }
 
-        function renderMathExpression(expression) {
+        function renderMathExpression(expression, display = 'block') {
             const tokenPattern = /\\(?:frac|sqrt|times|cdot|div|pi|le|ge|neq|pm)|\\[a-zA-Z]+|[0-9۰-۹٠-٩]+(?:[.,٫][0-9۰-۹٠-٩]+)?|[a-zA-Z]+|[+−\-*/=(){}^_<>≤≥≠±×÷π√]|./gu;
             const tokens = String(expression).match(tokenPattern) || [];
             let index = 0;
@@ -1301,7 +1825,24 @@
                 return nodes.filter(Boolean).join('');
             };
 
-            return `<math xmlns="http://www.w3.org/1998/Math/MathML" dir="ltr" display="block"><mrow>${parseSequence(false)}</mrow></math>`;
+            const displayMode = display === 'inline' ? 'inline' : 'block';
+            const inlineStyle = displayMode === 'inline' ? 'font-size: 1.2em;' : '';
+            return `<math xmlns="http://www.w3.org/1998/Math/MathML" dir="ltr" display="${displayMode}" style="${inlineStyle}"><mrow>${parseSequence(false)}</mrow></math>`;
+        }
+
+        function renderMathText(text) {
+            const source = String(text ?? '');
+            const delimiters = /\$\$([\s\S]+?)\$\$|\$([^$\n]+)\$|\\\(([\s\S]+?)\\\)/g;
+            let output = '';
+            let lastIndex = 0;
+            let match;
+            while ((match = delimiters.exec(source))) {
+                output += escapeHtml(source.slice(lastIndex, match.index));
+                const expression = match[1] || match[2] || match[3];
+                output += `<span class="inline-flex max-w-full overflow-x-auto align-middle" dir="ltr">${renderMathExpression(expression, 'inline')}</span>`;
+                lastIndex = delimiters.lastIndex;
+            }
+            return output + escapeHtml(source.slice(lastIndex));
         }
 
         function renderNumberLine(tool) {
@@ -2103,7 +2644,7 @@
             let questionsHtml = `<div style="font-size: ${settings.fontSize}px;">`;
 
             questions.forEach((q, idx) => {
-                const formattedText = escapeHtml(q.text).replace(/\n/g, '<br>');
+                const formattedText = renderMathText(q.text).replace(/\r?\n/g, '<br>');
                 const marginBottom = settings.globalSpacing;
 
                 let questionTextHtml = `<div class="font-medium text-slate-900">${formattedText}</div>`;
@@ -2114,7 +2655,7 @@
                             ${q.options.map((opt, oIdx) => `
                                 <div dir="rtl" class="flex items-start gap-1.5 min-w-0 max-w-full">
                                     <span class="w-4 h-4 rounded-full border border-slate-600 inline-flex items-center justify-center text-[10px] font-bold shrink-0">${toPersianDigits(oIdx + 1)}</span>
-                                    <span dir="auto" class="min-w-0 [overflow-wrap:anywhere]">${escapeHtml(opt)}</span>
+                                    <span dir="auto" class="min-w-0 [overflow-wrap:anywhere]">${renderMathText(opt)}</span>
                                     <span aria-hidden="true" class="w-3.5 h-3.5 border border-slate-600 rounded-sm shrink-0 mt-0.5"></span>
                                 </div>
                             `).join('')}
@@ -2304,6 +2845,7 @@
             renderQuestionsEditor();
             renderDescriptiveEditor();
             renderPaper();
+            updateModeBadge();
             if (window.lucide) {
                 lucide.createIcons();
             }
