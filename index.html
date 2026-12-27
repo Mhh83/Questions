@@ -190,6 +190,14 @@
                 break-inside: auto !important;
                 page-break-inside: auto !important;
             }
+            .answer-paper {
+                break-before: page;
+                page-break-before: always;
+            }
+            .answer-key-entry {
+                break-inside: avoid;
+                page-break-inside: avoid;
+            }
             }
             .math-positioned-item {
                 touch-action: none;
@@ -255,6 +263,11 @@
                 <i data-lucide="sparkles" class="w-4 h-4"></i>
                 <span>تولید با هوش مصنوعی</span>
             </button>
+
+            <label class="flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-2.5 py-2 text-xs font-semibold text-emerald-800 cursor-pointer">
+                <input id="chk-include-answer-key" type="checkbox" onchange="updateAnswerKeySetting()" class="rounded text-emerald-600">
+                <span>چاپ پاسخ‌نامه</span>
+            </label>
 
             <button onclick="window.print()" class="flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-2 rounded-xl text-sm font-medium shadow-sm transition">
                 <i data-lucide="printer" class="w-4 h-4"></i>
@@ -638,6 +651,7 @@
             <div id="exam-paper" class="a4-sheet text-slate-900">
                 <!-- محتوای برگه از طریق جاوااسکریپت رندر می‌شود -->
             </div>
+            <div id="answer-paper" class="a4-sheet answer-paper mt-8 text-slate-900 hidden"></div>
         </section>
 
     </main>
@@ -701,6 +715,7 @@
                 globalSpacing: 16,
                 lineStyle: 'lined',
                 fontSize: 13,
+                includeAnswerKey: false,
                 pageBorder: false,
                 pageBorderStyle: 'solid',
                 pageBorderInset: 5,
@@ -712,6 +727,7 @@
                     type: 'descriptive',
                     text: 'حاصل عبارت‌های زیر را با نوشتن مراحل کامل راه‌حل به دست آورید:\nالف) (۳/۴ + ۱/۲) × ۲/۵ =\nب) اگر محیط یک مربع ۲۴ سانتی‌متر باشد، مساحت آن چقدر است؟',
                     skill: 'محاسبه کسرها و مساحت',
+                    answer: 'الف) ۱/۲\nب) ۳۶ سانتی‌متر مربع',
                     extraSpace: 85,
                     image: null,
                     options: []
@@ -721,6 +737,7 @@
                     type: 'mcq',
                     text: 'کدام یک از کسرهای زیر بزرگ‌تر از واحد (۱) است؟',
                     skill: 'مقایسه کسرها',
+                    answer: 'گزینهٔ ۳: ۷/۶',
                     extraSpace: 10,
                     image: null,
                     options: ['۳/۴', '۵/۵', '۷/۶', '۲/۹']
@@ -730,6 +747,7 @@
                     type: 'blank',
                     text: 'جاهای خالی را با کلمات یا اعداد مناسب کامل کنید:\nالف) به زاویه‌ای که اندازه‌ی آن دقیقاً ۹۰ درجه باشد، زاویه ................... می‌گویند.\nب) حاصل ضرب هر عدد در صفر برابر با ................... است.',
                     skill: 'مفاهیم پایه هندسه و اعداد',
+                    answer: 'الف) قائم\nب) صفر',
                     extraSpace: 15,
                     image: null,
                     options: []
@@ -739,6 +757,7 @@
                     type: 'tf',
                     text: 'درستی یا نادرستی عبارت‌های زیر را با علامت (✓) مشخص کنید:\nالف) مجموع زوایای داخلی هر مثلث برابر با ۱۸۰ درجه است.\nب) عدد ۱ یک عدد اول محسوب می‌شود.',
                     skill: 'استدلال منطقی و هندسی',
+                    answer: 'الف) صحیح\nب) غلط',
                     extraSpace: 10,
                     image: null,
                     options: []
@@ -748,6 +767,7 @@
                     type: 'descriptive',
                     text: 'مسئله: یک باغچه مستطیل‌شکل به طول ۱۲ متر و عرض ۸ متر داریم. اگر بخواهیم دور تا دور این باغچه را حصار بکشیم و هزینه هر متر حصار ۵۰,۰۰۰ تومان باشد، کل هزینه حصارکشی چقدر می‌شود؟',
                     skill: 'حل مسئله کاربردی',
+                    answer: 'محیط باغچه ۴۰ متر است؛ هزینه: ۲٬۰۰۰٬۰۰۰ تومان',
                     extraSpace: 110,
                     image: null,
                     options: []
@@ -791,7 +811,7 @@
         const LEMURA_LAST_BALANCE_STORAGE = 'LEMURA_LAST_BALANCE_V1';
         const LEMURA_EXAM_MEMORY_STORAGE = 'LEMURA_EXAM_MEMORY_V1';
         const LEMURA_PRICING_URL = 'https://lemura.ir/docs/pricing.json';
-        const LEMURA_PROMPT_INSTRUCTIONS = 'تو طراح حرفه‌ای آزمون‌های توصیفی و آموزشی هستی. درخواست یا متن فعلی کاربر و مبحثی که صریحاً خواسته، منبع اصلی و اولویت قطعی تولید است؛ هدف‌های قبلی آزمون و اسناد بازیابی‌شدهٔ نامرتبط را نادیده بگیر و هرگز موضوع دیگری را جایگزین نکن. اگر ورودی فقط یک موضوع یا درخواست است، درباره همان موضوع و متناسب با پایه سؤال بساز؛ اگر متن درس داده شده، از همان متن سؤال بساز. اسناد Collection را فقط وقتی به درخواست فعلی مربوط هستند به‌عنوان منبع کمکی به‌کار ببر. ساختار خروجی باید JSON معتبر با فیلدهای topics و questions باشد. برای هر سؤال فیلدهای type، topic، text و در صورت نیاز options، pairs، mathComponents را بگذار. سؤالات مفهومی و غیرتکراری بساز. هر سؤال ریاضی باید mathComponents معتبر و فرمول‌های LaTeX در قالب $...$ داشته باشد.';
+        const LEMURA_PROMPT_INSTRUCTIONS = 'تو طراح حرفه‌ای آزمون‌های توصیفی و آموزشی هستی. درخواست یا متن فعلی کاربر و مبحثی که صریحاً خواسته، منبع اصلی و اولویت قطعی تولید است؛ هدف‌های قبلی آزمون و اسناد بازیابی‌شدهٔ نامرتبط را نادیده بگیر و هرگز موضوع دیگری را جایگزین نکن. اگر ورودی فقط یک موضوع یا درخواست است، درباره همان موضوع و متناسب با پایه سؤال بساز؛ اگر متن درس داده شده، از همان متن سؤال بساز. اسناد Collection را فقط وقتی به درخواست فعلی مربوط هستند به‌عنوان منبع کمکی به‌کار ببر. پیش از نوشتن، همهٔ سؤال‌های قبلیِ فهرست‌شده را بررسی کن و برای هر مورد درخواستی، سؤال تازه‌ای با مفهوم، هدف آموزشی، روش حل و ساختار متفاوت بساز؛ بازنویسی یا تغییر اعدادِ سؤال قبلی کافی نیست. سؤال‌های همان دستهٔ جدید را نیز با یکدیگر مقایسه کن تا تکراری نباشند. اگر پیش‌نویسی شبیه سؤال قبلی بود، آن را با سؤال متفاوت جایگزین کن و تعداد درخواستی را کامل نگه دار؛ سؤال را به‌دلیل شباهت حذف نکن. برای هر سؤال یک فیلد رشته‌ای answer شامل پاسخ درست و در صورت نیاز راه‌حل کوتاه تولید کن؛ برای چهارگزینه‌ای گزینهٔ درست، برای صحیح/غلط پاسخ هر عبارت، برای جای‌خالی پاسخ هر بخش و برای وصل‌کردنی جفت‌های درست را صریح بنویس. ساختار خروجی باید JSON معتبر با فیلدهای topics و questions باشد. برای هر سؤال فیلدهای type، topic، text، answer و در صورت نیاز options، pairs، mathComponents را بگذار. هر سؤال ریاضی باید mathComponents معتبر و فرمول‌های LaTeX در قالب $...$ داشته باشد.';
 
         let appState = JSON.parse(JSON.stringify(defaultState));
         let examLibrary = { activeId: null, exams: [] };
@@ -1173,6 +1193,7 @@
             document.getElementById('inp-line-style').value = appState.settings.lineStyle;
             document.getElementById('inp-font-size').value = appState.settings.fontSize;
             document.getElementById('font-size-val').textContent = appState.settings.fontSize + ' پیکسل';
+            document.getElementById('chk-include-answer-key').checked = !!appState.settings.includeAnswerKey;
             document.getElementById('chk-page-border').checked = !!appState.settings.pageBorder;
             document.getElementById('inp-page-border-style').value = appState.settings.pageBorderStyle;
             document.getElementById('inp-page-border-style').disabled = !appState.settings.pageBorder;
@@ -1233,6 +1254,12 @@
             document.getElementById('inp-page-border-style').disabled = !pageBorder;
             pageBorderInsetInput.value = pageBorderInset;
             pageBorderWidthInput.value = pageBorderWidth;
+            saveToStorage();
+            renderPaper();
+        }
+
+        function updateAnswerKeySetting() {
+            appState.settings.includeAnswerKey = document.getElementById('chk-include-answer-key').checked;
             saveToStorage();
             renderPaper();
         }
@@ -2076,6 +2103,7 @@
                 type: payload?.type || record.metadata?.question_type || record.type || '',
                 topic: payload?.topic || record.metadata?.topic || record.topic || record.skill || '',
                 options: Array.isArray(payload?.options) ? payload.options : record.options || [],
+                answer: payload?.answer || record.answer || '',
                 pairs: payload?.pairs || record.pairs || null,
                 mathComponents: payload?.mathComponents || []
             };
@@ -2089,87 +2117,6 @@
                 const parsed = parseQuestionRecord(record);
                 return parsed ? [parsed] : [];
             });
-        }
-
-        function normalizeDuplicateText(value) {
-            return String(value || '')
-                .toLowerCase()
-                .replace(/[يى]/g, 'ی')
-                .replace(/ك/g, 'ک')
-                .replace(/[۰-۹]/g, digit => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(digit)))
-                .replace(/پیدا\s+کردن|یافتن/g, 'یافت')
-                .replace(/مساوی/g, 'برابر')
-                .replace(/می\s+باشد/g, 'است')
-                .replace(/کسرهای|کسرها/g, 'کسر')
-                .replace(/درستی|صحیح|درست/g, 'درست')
-                .replace(/نادرست|غلط/g, 'غلط')
-                .replace(/[^\u0600-\u06FFa-z0-9]+/g, ' ')
-                .trim()
-                .replace(/\s+/g, ' ')
-                .split(' ')
-                .map(token => token.replace(/(هایی|های|ها|تر|ترین|شان|مان|تان)$/u, ''))
-                .join(' ');
-        }
-
-        function getQuestionComparisonText(question) {
-            const options = Array.isArray(question.options) ? question.options.join(' ') : '';
-            const pairs = question.pairs && typeof question.pairs === 'object'
-                ? JSON.stringify(question.pairs)
-                : question.matching ? JSON.stringify(question.matching) : '';
-            const math = Array.isArray(question.mathComponents)
-                ? JSON.stringify(question.mathComponents)
-                : question.math?.components ? JSON.stringify(question.math.components) : '';
-            return normalizeDuplicateText([
-                question.topic || question.skill,
-                question.text,
-                options,
-                pairs,
-                math
-            ].filter(Boolean).join(' '));
-        }
-
-        function isLikelyDuplicateQuestion(candidate, previous) {
-            const candidateText = getQuestionComparisonText(candidate);
-            const previousText = getQuestionComparisonText(previous);
-            if (!candidateText || !previousText) return false;
-            if (candidateText === previousText) return true;
-            const stopWords = new Set(['و', 'در', 'به', 'از', 'که', 'را', 'با', 'برای', 'این', 'آن', 'یک', 'چه', 'کدام', 'است', 'باشد', 'می', 'شود', 'کنید', 'کنند', 'زیر', 'درباره', 'مورد']);
-            const candidateTokens = new Set(candidateText.split(' ').filter(token => token.length > 1 && !stopWords.has(token)));
-            const previousTokens = new Set(previousText.split(' ').filter(token => token.length > 1 && !stopWords.has(token)));
-            if (candidateTokens.size < 3 || previousTokens.size < 3) return false;
-            let overlap = 0;
-            candidateTokens.forEach(token => {
-                if (previousTokens.has(token)) overlap++;
-            });
-            const jaccard = overlap / (candidateTokens.size + previousTokens.size - overlap);
-            const coverage = overlap / Math.min(candidateTokens.size, previousTokens.size);
-            const candidateTopic = normalizeDuplicateText(candidate.topic || candidate.skill);
-            const previousTopic = normalizeDuplicateText(previous.topic || previous.skill);
-            const sameTopic = !candidateTopic || !previousTopic || candidateTopic === previousTopic
-                || candidateTopic.includes(previousTopic) || previousTopic.includes(candidateTopic);
-            return overlap >= 4 && sameTopic && (jaccard >= 0.62 || coverage >= 0.88);
-        }
-
-        function removeDuplicateGeneratedQuestions(candidates, previousRecords) {
-            const previous = flattenQuestionRecords(previousRecords);
-            const accepted = [];
-            let duplicates = 0;
-            for (const candidate of candidates) {
-                const candidateParts = candidate.subQuestions?.length
-                    ? candidate.subQuestions
-                    : [candidate];
-                const matchesPrevious = candidateParts.some(part =>
-                    previous.some(oldQuestion => isLikelyDuplicateQuestion(part, oldQuestion))
-                    || accepted.some(acceptedQuestion => isLikelyDuplicateQuestion(part, acceptedQuestion))
-                );
-                if (matchesPrevious) {
-                    duplicates++;
-                    continue;
-                }
-                accepted.push(candidate);
-                previous.push(...candidateParts.map(parseQuestionRecord).filter(Boolean));
-            }
-            return { questions: accepted, duplicates };
         }
 
         async function callLemuraRAG(query, topic, previousQuestions = []) {
@@ -2192,7 +2139,7 @@
                     top_k: 10,
                     max_tokens: 5000,
                     temperature: 0.7,
-                    instructions: `${LEMURA_PROMPT_INSTRUCTIONS} قبل از تولید، پرسش را با سؤال‌های قبلی پیام‌ها مقایسه کن؛ تکرار لفظی یا مفهومی ممنوع است.`,
+                    instructions: `${LEMURA_PROMPT_INSTRUCTIONS} فهرست زیر شامل سؤال‌های قبلی همین آزمون است؛ پیش از پاسخ، هر سؤال پیشنهادی را با تمام موارد فهرست و سایر سؤال‌های پیشنهادی مقایسه کن. سؤال مشابه را حذف نکن؛ آن را با پرسش متفاوت جایگزین کن و تعداد درخواستی را کامل تحویل بده.`,
                     messages: [{ role: 'user', content: previousHint }]
                 })
             });
@@ -2224,6 +2171,7 @@
                         text: item.text,
                         type: item.type,
                         topic: item.skill,
+                        answer: item.answer || '',
                         options: item.options || [],
                         pairs: item.matching ? {
                             left: item.matching.leftItems,
@@ -2492,6 +2440,36 @@
             return text ? text.trim() : '';
         }
 
+        function getGeneratedQuestionAnswer(question) {
+            const value = [question?.answer, question?.correctAnswer, question?.solution, question?.explanation]
+                .find(item => item !== null && item !== undefined && !(typeof item === 'string' && !item.trim()));
+            if (value === null || value === undefined) return '';
+            if (typeof value === 'string') return value.trim();
+            if (typeof value === 'number' || typeof value === 'boolean') return String(value);
+            if (Array.isArray(value)) {
+                return value.map(item => typeof item === 'string' ? item : JSON.stringify(item)).join('\n');
+            }
+            if (typeof value === 'object') {
+                return Object.entries(value).map(([key, item]) => `${key}: ${item}`).join('\n');
+            }
+            return '';
+        }
+
+        function getQuestionAnswerText(question) {
+            const answer = String(question?.answer ?? '').trim();
+            if (answer) return answer;
+            const subQuestions = Array.isArray(question?.subQuestions) ? question.subQuestions : [];
+            if (!subQuestions.some(item => String(item?.answer ?? '').trim())) return '';
+            const counts = {};
+            return subQuestions.map(item => {
+                const type = item.type || question.type;
+                counts[type] = (counts[type] || 0) + 1;
+                const label = type === 'blank' ? 'جاخالی' : type === 'tf' ? 'صحیح/غلط' : 'بخش';
+                const itemAnswer = String(item.answer ?? '').trim() || 'پاسخ ثبت نشده';
+                return `${label} ${toPersianDigits(counts[type])}: ${itemAnswer}`;
+            }).join('\n');
+        }
+
         function collapseFillAndTrueFalseQuestions(questions) {
             const groupedTypeNames = ['blank', 'tf'];
             const groupedItems = questions.filter(question => groupedTypeNames.includes(question.type));
@@ -2583,7 +2561,6 @@
             button.textContent = '⏳ در حال تولید سوال...';
             status.textContent = '';
             let result;
-            let previousQuestions = [];
             try {
                 if (apiKey && !localDemo) {
                     if (!await uploadAndIndexPendingPdf()) {
@@ -2596,9 +2573,10 @@
                         ? appState.descriptive.rows[0].objective
                         : appState.meta.subject;
                     const { topic, sourceDirective } = getAIQuestionGenerationContext(sourceText, configuredTopic);
-                    previousQuestions = await searchPreviousLemuraQuestions(topic);
-                    const query = `برای پایه ${grade} سؤال بساز. ${sourceDirective}. توزیع دقیق انواع و تعداد موارد: ${getQuestionTypePlanLabel(plan)}. برای هر مورد یک شیء مستقل در questions تولید کن. موردهای fill و tf را بعداً برنامه در هر نوع زیر یک شماره اصلی گروه‌بندی می‌کند؛ برای fill هر زیرمجموعه را یک شیء type=fill با متن مستقل بده و برای tf هر عبارت را یک شیء type=tf با متن مستقل بده. انواع غیر از ${types.join(', ')} را اضافه نکن. مقدار type باید دقیقاً یکی از این شناسه‌ها باشد: ${types.join(', ')}. متن کامل هر سؤال را در فیلد رشته‌ای text قرار بده. تاکید مفهومی: ${conceptual ? 'بله' : 'خیر'}. اگر سؤال قبلی وجود دارد از نظر مفهوم و ساختار تکرار نکن، اما هیچ سؤال قبلی یا سند بازیابی‌شدهٔ نامرتبط را مبنای موضوع قرار نده. فقط JSON معتبر شامل topics و questions برگردان.`;
-                    result = await callLemuraRAG(query, topic, previousQuestions);
+                    const previousQuestions = await searchPreviousLemuraQuestions(topic);
+                    const promptQuestionHistory = [...appState.questions, ...previousQuestions];
+                    const query = `برای پایه ${grade} سؤال بساز. ${sourceDirective}. توزیع دقیق انواع و تعداد موارد: ${getQuestionTypePlanLabel(plan)}. برای هر مورد یک شیء مستقل در questions تولید کن و فیلد answer را با پاسخ درست و در صورت نیاز راه‌حل کوتاه پر کن. برای چهارگزینه‌ای گزینهٔ درست، برای هر مورد fill و tf پاسخ مستقل، و برای وصل‌کردنی جفت‌های درست را صریح بنویس. موردهای fill و tf را بعداً برنامه در هر نوع زیر یک شماره اصلی گروه‌بندی می‌کند؛ برای fill هر زیرمجموعه را یک شیء type=fill با متن مستقل بده و برای tf هر عبارت را یک شیء type=tf با متن مستقل بده. انواع غیر از ${types.join(', ')} را اضافه نکن. مقدار type باید دقیقاً یکی از این شناسه‌ها باشد: ${types.join(', ')}. متن کامل هر سؤال را در فیلد رشته‌ای text قرار بده. تاکید مفهومی: ${conceptual ? 'بله' : 'خیر'}. اگر سؤال قبلی وجود دارد از نظر مفهوم و ساختار تکرار نکن، اما هیچ سؤال قبلی یا سند بازیابی‌شدهٔ نامرتبط را مبنای موضوع قرار نده. فقط JSON معتبر شامل topics و questions برگردان.`;
+                    result = await callLemuraRAG(query, topic, promptQuestionHistory);
                 } else {
                     const seed = sourceText || (uploadedPdf ? uploadedPdf.name.replace(/\.pdf$/i, '') : appState.meta.subject);
                     result = generateLocalQuestionsForPlan(seed, grade, plan, conceptual);
@@ -2646,6 +2624,7 @@
                         id: `q_ai_${Date.now()}_${index}`,
                         type,
                         text: question.text.trim(),
+                        answer: getGeneratedQuestionAnswer(question),
                         skill: question.topic || (Array.isArray(result.topics) && result.topics[0]) || 'مبحث آموزشی',
                         extraSpace: type === 'descriptive' || type === 'math' ? 70 : 12,
                         images: [],
@@ -2656,6 +2635,9 @@
                             leftItems: defaultPairs.map(pair => pair.left),
                             rightItems: defaultPairs.map(pair => pair.right)
                         };
+                        if (!normalized.answer && pairs.length) {
+                            normalized.answer = pairs.map(pair => `${pair.left} ← ${pair.right}`).join('\n');
+                        }
                     }
                     if (type === 'math') {
                         normalized.math = {
@@ -2666,19 +2648,9 @@
                     return normalized;
                 })
                 .filter(question => question.type !== 'math' || question.math.components.length > 0);
-            const duplicateCheck = removeDuplicateGeneratedQuestions(
-                generatedQuestions,
-                [...previousQuestions, ...appState.questions]
-            );
-            generatedQuestions = duplicateCheck.questions;
             generatedQuestions = collapseFillAndTrueFalseQuestions(generatedQuestions);
 
             if (!generatedQuestions.length) {
-                if (duplicateCheck.duplicates) {
-                    status.textContent = `همهٔ سؤال‌های تازه با سؤال‌های قبلی این آزمون تکراری یا بسیار مشابه بودند؛ چیزی به برگه اضافه نشد.`;
-                    showToast('سؤال تکراری به برگه اضافه نشد؛ دوباره با موضوع یا نوع متفاوت تلاش کنید.');
-                    return;
-                }
                 const mathMissingTools = responseQuestions.some(question =>
                     question && normalizeGeneratedQuestionType(question.type) === 'math' && normalizeGeneratedMathComponents(question).length === 0
                 );
@@ -2696,9 +2668,6 @@
             const actualGeneratedParts = Object.values(acceptedCounts).reduce((sum, value) => sum + value, 0);
             if (actualGeneratedParts < total) {
                 status.textContent = `درخواست ${total} مورد بود؛ ${actualGeneratedParts} مورد معتبر دریافت شد.`;
-            }
-            if (duplicateCheck.duplicates) {
-                status.textContent = `${duplicateCheck.duplicates} سؤال تکراری یا بسیار مشابه حذف شد؛ فقط سؤال‌های جدید اضافه شدند.`;
             }
 
             appState.questions = appendMode
@@ -3797,6 +3766,14 @@
                             class="w-full px-3 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-blue-500 outline-none leading-relaxed">${escapeHtml(q.text)}</textarea>
                     </div>
 
+                    <label class="block rounded-xl border border-emerald-100 bg-emerald-50/50 p-2.5 text-[11px] font-semibold text-emerald-900">
+                        پاسخ صحیح / پاسخ تشریحی
+                        <textarea rows="2" oninput="updateQuestionField(${idx}, 'answer', this.value)"
+                            placeholder="پاسخ این سوال را وارد کنید..."
+                            class="mt-1 w-full rounded-lg border border-emerald-200 bg-white px-2.5 py-2 text-xs font-normal text-slate-800 outline-none focus:ring-2 focus:ring-emerald-400">${escapeHtml(getQuestionAnswerText(q))}</textarea>
+                        <span class="mt-1 block font-normal text-slate-500">این پاسخ فقط در پاسخ‌نامه چاپ می‌شود.</span>
+                    </label>
+
                     ${optionsHtml}
                     ${matchingEditorHtml}
                     ${mathEditorHtml}
@@ -3948,6 +3925,44 @@
             if (window.lucide) {
                 lucide.createIcons();
             }
+        }
+
+        function renderAnswerPaper() {
+            const paper = document.getElementById('answer-paper');
+            const { meta, settings, questions } = appState;
+            const includeAnswerKey = !!settings.includeAnswerKey;
+            paper.classList.toggle('hidden', !includeAnswerKey);
+            if (!includeAnswerKey) return;
+
+            paper.classList.toggle('page-border-enabled', !!settings.pageBorder);
+            paper.dataset.pageBorderStyle = settings.pageBorderStyle || 'solid';
+            paper.style.setProperty('--page-border-inset', `${settings.pageBorderInset ?? 5}mm`);
+            paper.style.setProperty('--page-border-width', `${settings.pageBorderWidth ?? 1}mm`);
+
+            const entries = questions.length
+                ? questions.map((question, index) => {
+                    const answer = getQuestionAnswerText(question);
+                    return `
+                        <section class="answer-key-entry border-b border-slate-200 py-3">
+                            <div class="font-bold text-sm text-slate-900">سؤال ${toPersianDigits(index + 1)}</div>
+                            <div class="mt-1 text-xs leading-relaxed text-slate-700">${renderMathText(question.text || '').replace(/\r?\n/g, '<br>')}</div>
+                            <div class="mt-1.5 text-sm leading-relaxed">
+                                <span class="font-bold text-emerald-800">پاسخ:</span>
+                                <span>${answer ? renderMathText(answer).replace(/\r?\n/g, '<br>') : '<span class="text-rose-700">پاسخ ثبت نشده است.</span>'}</span>
+                            </div>
+                        </section>
+                    `;
+                }).join('')
+                : '<p class="text-sm text-slate-500">هنوز سؤالی برای پاسخ‌نامه وجود ندارد.</p>';
+
+            paper.innerHTML = `
+                <header class="mb-4 border-b-2 border-slate-800 pb-3 text-center">
+                    <div class="text-xs font-bold text-slate-600">پاسخ‌نامه - مخصوص آموزگار</div>
+                    <h1 class="mt-1 text-lg font-extrabold text-slate-900">${escapeHtml(meta.title)}</h1>
+                    <div class="mt-1 text-xs text-slate-700">درس: ${escapeHtml(meta.subject)} | پایه: ${escapeHtml(meta.grade)}</div>
+                </header>
+                <div>${entries}</div>
+            `;
         }
 
         // رندر کردن برگه امتحانی A4 (پیش‌نمایش زنده و نسخه چاپ)
@@ -4242,6 +4257,7 @@
 
             paper.innerHTML = headerHtml + questionsHtml + descriptiveHtml;
             updateMathCanvasHeights(paper);
+            renderAnswerPaper();
         }
 
         // راه‌اندازی اولیه پس از بارگذاری کامل صفحه
