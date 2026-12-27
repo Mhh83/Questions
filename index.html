@@ -224,6 +224,15 @@
             </div>
         </div>
 
+        <div class="no-print flex flex-wrap items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 p-1.5">
+            <input id="examLibraryName" type="text" maxlength="80" aria-label="نام آزمون" placeholder="نام آزمون" class="w-28 sm:w-36 rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs outline-none focus:ring-2 focus:ring-blue-400">
+            <select id="examLibrarySelect" aria-label="انتخاب آزمون ذخیره‌شده" class="max-w-36 rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs"></select>
+            <button type="button" onclick="createNewExam()" class="rounded-lg bg-blue-50 px-2.5 py-1.5 text-xs font-bold text-blue-700 hover:bg-blue-100">آزمون جدید</button>
+            <button type="button" onclick="saveCurrentExam()" class="rounded-lg bg-indigo-600 px-2.5 py-1.5 text-xs font-bold text-white hover:bg-indigo-700">ذخیره</button>
+            <button type="button" onclick="loadSelectedExam()" class="rounded-lg bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700 border border-slate-300 hover:bg-slate-100">بارگذاری</button>
+            <button type="button" onclick="deleteCurrentExam()" class="rounded-lg bg-rose-50 px-2.5 py-1.5 text-xs font-bold text-rose-700 hover:bg-rose-100" title="حذف آزمون انتخاب‌شده">حذف</button>
+        </div>
+
         <!-- نشانگر وضعیت و دکمه‌های عملیاتی -->
         <div class="flex flex-wrap items-center gap-2 sm:gap-3">
             <div class="bg-emerald-50 border border-emerald-200 text-emerald-800 px-3 py-1.5 rounded-xl text-sm font-semibold flex items-center gap-2">
@@ -490,7 +499,7 @@
                             <span id="aiModeBadge" class="text-[11px] px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold">آزمایشی محلی (بدون کلید)</span>
                         </div>
                         <p class="text-xs text-indigo-800/90 leading-relaxed">
-                            حالت محلی فقط نمونه‌های ساده می‌سازد و هوش مصنوعی نیست. برای ساخت واقعی سؤال ریاضی و فرمول‌ها، کلید Gemini را ثبت کنید و حالت محلی را خاموش کنید.
+                            حالت محلی فقط نمونه‌های ساده می‌سازد و هوش مصنوعی نیست. برای ساخت واقعی سؤال، کلید Lemura را ثبت کنید و حالت محلی را خاموش کنید.
                         </p>
                         <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
                             <label class="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
@@ -500,6 +509,25 @@
                             <button type="button" onclick="openConnectionModal()" class="px-3 py-1.5 rounded-lg bg-white border border-indigo-200 text-indigo-800 text-xs font-bold hover:bg-indigo-100">
                                 تنظیم کلید API
                             </button>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2 pt-1 text-[11px]">
+                            <div class="rounded-lg bg-white/90 border border-indigo-100 px-2 py-1.5">
+                                <span class="text-slate-500">وضعیت Lemura:</span>
+                                <b id="lemuraConnectionStatus" class="block text-slate-800 mt-0.5">آزموده نشده</b>
+                            </div>
+                            <div class="rounded-lg bg-white/90 border border-indigo-100 px-2 py-1.5">
+                                <span class="text-slate-500">موجودی:</span>
+                                <b id="lemuraBalanceStatus" class="block text-slate-800 mt-0.5">نامشخص</b>
+                                <span id="lemuraBalanceCheckedAt" class="block text-[9px] text-slate-400"></span>
+                            </div>
+                        </div>
+                        <div class="rounded-lg bg-white/90 border border-indigo-100 px-2.5 py-2 text-[11px] space-y-1">
+                            <div><span class="text-slate-500">حافظه آزمون:</span> <b id="lemuraMemoryStatus" class="text-slate-800">حافظه ایجاد نشده</b></div>
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-slate-500 truncate">شناسه Collection: <code id="lemuraCollectionId" class="text-slate-700">-</code></span>
+                                <button type="button" onclick="ensureLemuraCollection()" class="shrink-0 text-indigo-700 font-bold">ایجاد / بازیابی</button>
+                            </div>
+                            <div><span class="text-slate-500">هزینه آخرین درخواست:</span> <b id="lemuraLastCost" class="text-slate-800">نامشخص</b></div>
                         </div>
                     </div>
 
@@ -513,11 +541,13 @@
                             <label for="aiPdfInput" class="text-xs font-bold text-indigo-900 cursor-pointer">📎 بارگذاری فایل PDF درس (اختیاری)</label>
                             <input id="aiPdfInput" type="file" accept="application/pdf,.pdf" onchange="handlePdfUpload(event)" class="text-[11px] text-slate-600 file:ml-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:bg-indigo-600 file:text-white file:font-semibold cursor-pointer">
                         </div>
-                        <div id="aiPdfPreview" class="hidden flex items-center justify-between gap-2 bg-white border border-indigo-200 rounded-lg px-2.5 py-1.5 text-xs">
+                        <div id="aiPdfPreview" class="hidden items-center justify-between gap-2 bg-white border border-indigo-200 rounded-lg px-2.5 py-1.5 text-xs">
                             <span id="aiPdfFileName" class="text-slate-700 font-semibold truncate"></span>
                             <button type="button" onclick="clearPdfUpload()" class="text-rose-600 hover:text-rose-800 font-bold shrink-0">حذف</button>
                         </div>
-                        <p class="text-[11px] text-slate-500">برای تحلیل محتوای PDF، کلید Gemini را ثبت و حالت آزمایشی محلی را خاموش کنید.</p>
+                        <div id="lemuraPdfStatus" class="text-[11px] text-slate-500">وضعیت PDF: فایل جدید انتخاب نشده</div>
+                        <div id="lemuraStoredPdfList" class="space-y-1"></div>
+                        <p class="text-[11px] text-slate-500">PDF فقط در حافظه موقت نگه داشته می‌شود و پس از تأیید تولید سؤال با Lemura آپلود و ایندکس می‌شود.</p>
                     </div>
 
                     <div class="grid grid-cols-2 gap-3 text-xs">
@@ -532,7 +562,7 @@
                                 <option value="متوسطه اول">متوسطه اول</option>
                             </select>
                         </label>
-                        <label class="block font-bold text-slate-700">تعداد سوال
+                        <label id="aiTotalCountLabel" class="block font-bold text-slate-700">تعداد کل موارد (قبل از گروه‌بندی)
                             <input id="aiCount" type="number" min="1" max="15" value="3" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 font-normal">
                         </label>
                     </div>
@@ -540,14 +570,44 @@
                     <fieldset>
                         <legend class="block text-xs font-bold text-slate-700 mb-1.5">انواع سوال درخواستی</legend>
                         <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
-                            <label class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 cursor-pointer"><input type="checkbox" value="descriptive" checked class="ai-type rounded text-indigo-600"><span>تشریحی</span></label>
-                            <label class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 cursor-pointer"><input type="checkbox" value="mcq" checked class="ai-type rounded text-indigo-600"><span>چهارگزینه‌ای</span></label>
-                            <label class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 cursor-pointer"><input type="checkbox" value="fill" checked class="ai-type rounded text-indigo-600"><span>جای خالی</span></label>
-                            <label class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 cursor-pointer"><input type="checkbox" value="tf" class="ai-type rounded text-indigo-600"><span>صحیح / غلط</span></label>
-                            <label class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 cursor-pointer"><input type="checkbox" value="match" class="ai-type rounded text-indigo-600"><span>وصل‌کردنی</span></label>
-                            <label class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 cursor-pointer"><input type="checkbox" value="math" checked class="ai-type rounded text-indigo-600"><span>ریاضی</span></label>
+                            <label class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 cursor-pointer"><input type="checkbox" value="descriptive" checked onchange="updateAITypeControls()" class="ai-type rounded text-indigo-600"><span>تشریحی</span></label>
+                            <label class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 cursor-pointer"><input type="checkbox" value="mcq" checked onchange="updateAITypeControls()" class="ai-type rounded text-indigo-600"><span>چهارگزینه‌ای</span></label>
+                            <label class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 cursor-pointer"><input type="checkbox" value="fill" checked onchange="updateAITypeControls()" class="ai-type rounded text-indigo-600"><span>جای خالی</span></label>
+                            <label class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 cursor-pointer"><input type="checkbox" value="tf" onchange="updateAITypeControls()" class="ai-type rounded text-indigo-600"><span>صحیح / غلط</span></label>
+                            <label class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 cursor-pointer"><input type="checkbox" value="match" onchange="updateAITypeControls()" class="ai-type rounded text-indigo-600"><span>وصل‌کردنی</span></label>
+                            <label class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 cursor-pointer"><input type="checkbox" value="math" checked onchange="updateAITypeControls()" class="ai-type rounded text-indigo-600"><span>ریاضی</span></label>
                         </div>
                     </fieldset>
+
+                    <div class="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs">
+                        <label class="block font-bold text-slate-700">روش تعیین تعداد
+                            <select id="aiQuestionDistribution" onchange="updateAITypeControls()" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 font-normal">
+                                <option value="random" selected>تعداد کل؛ انتخاب تصادفی از نوع‌های تیک‌خورده</option>
+                                <option value="manual">تعیین تعداد جداگانه برای هر نوع</option>
+                            </select>
+                        </label>
+                        <div id="aiTypeCountControls" class="hidden grid-cols-2 gap-2">
+                            <label class="rounded-lg bg-white border border-slate-200 p-2">تشریحی
+                                <input id="aiTypeCount_descriptive" class="ai-type-count mt-1 w-full rounded border border-slate-300 px-2 py-1" type="number" min="0" max="15" value="1" oninput="updateAITypeControls()">
+                            </label>
+                            <label class="rounded-lg bg-white border border-slate-200 p-2">چهارگزینه‌ای
+                                <input id="aiTypeCount_mcq" class="ai-type-count mt-1 w-full rounded border border-slate-300 px-2 py-1" type="number" min="0" max="15" value="1" oninput="updateAITypeControls()">
+                            </label>
+                            <label class="rounded-lg bg-white border border-slate-200 p-2">زیرمجموعهٔ جاخالی
+                                <input id="aiTypeCount_fill" class="ai-type-count mt-1 w-full rounded border border-slate-300 px-2 py-1" type="number" min="0" max="15" value="3" oninput="updateAITypeControls()">
+                            </label>
+                            <label class="rounded-lg bg-white border border-slate-200 p-2">زیرمجموعهٔ صحیح / غلط
+                                <input id="aiTypeCount_tf" class="ai-type-count mt-1 w-full rounded border border-slate-300 px-2 py-1" type="number" min="0" max="15" value="3" oninput="updateAITypeControls()">
+                            </label>
+                            <label class="rounded-lg bg-white border border-slate-200 p-2">وصل‌کردنی
+                                <input id="aiTypeCount_match" class="ai-type-count mt-1 w-full rounded border border-slate-300 px-2 py-1" type="number" min="0" max="15" value="1" oninput="updateAITypeControls()">
+                            </label>
+                            <label class="rounded-lg bg-white border border-slate-200 p-2">ریاضی
+                                <input id="aiTypeCount_math" class="ai-type-count mt-1 w-full rounded border border-slate-300 px-2 py-1" type="number" min="0" max="15" value="1" oninput="updateAITypeControls()">
+                            </label>
+                        </div>
+                        <p id="aiDistributionHint" class="text-[10px] leading-relaxed text-slate-500">جاخالی و صحیح/غلط در برگه هرکدام زیر یک شمارهٔ اصلی و با چند زیرمجموعه نوشته می‌شوند؛ بنابراین تعداد شماره‌های برگه ممکن است کمتر از تعداد موارد باشد.</p>
+                    </div>
 
                     <div class="space-y-2 text-xs">
                         <label class="flex items-center gap-2 cursor-pointer"><input id="aiConceptualEmphasis" type="checkbox" checked class="rounded text-indigo-600"><span>تاکید بر سوالات مفهومی و موقعیتی</span></label>
@@ -558,6 +618,7 @@
                         ✨ تولید خودکار سوال
                     </button>
                     <p id="aiStatusText" role="status" aria-live="polite" class="text-xs text-slate-500 text-center min-h-[18px]"></p>
+                    <button id="lemuraQuestionRetryButton" type="button" onclick="retryPendingQuestionDocuments()" class="hidden w-full py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 font-bold text-xs">تلاش مجدد ثبت سؤال‌ها در حافظه</button>
                 </div>
 
             </div>
@@ -584,13 +645,27 @@
     <div id="connectionModal" class="no-print fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl border border-slate-200 space-y-4">
             <div class="flex items-center justify-between">
-                <h3 class="text-base font-extrabold text-slate-900">تنظیمات اتصال به Gemini API</h3>
+                <h3 class="text-base font-extrabold text-slate-900">تنظیمات اتصال به Lemura API</h3>
                 <button type="button" onclick="closeConnectionModal()" class="text-slate-400 hover:text-slate-700 font-bold" aria-label="بستن">✕</button>
             </div>
-            <p class="text-xs text-slate-600 leading-relaxed">کلید API فقط در حافظه محلی همین مرورگر ذخیره می‌شود. بدون کلید نیز حالت آزمایشی محلی در دسترس است.</p>
-            <label class="block text-xs font-bold text-slate-700">کلید Gemini API
-                <input id="modalApiKey" type="password" autocomplete="off" placeholder="AIza..." class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+            <p class="text-xs text-slate-600 leading-relaxed">کلید در LocalStorage ذخیره می‌شود و مستقیماً از مرورگر به Lemura ارسال می‌شود. ذخیره کلید امن نیست و قابل استخراج است؛ فقط برای استفاده شخصی یا با پذیرش آگاهانه ریسک مناسب است.</p>
+            <label class="block text-xs font-bold text-slate-700">کلید Lemura API
+                <input id="modalApiKey" type="password" autocomplete="off" placeholder="lemura_..." class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
             </label>
+            <label class="block text-xs font-bold text-slate-700">مدل تولید سؤال
+                <select id="lemuraModelSelect" onchange="localStorage.setItem(LEMURA_MODEL_STORAGE, this.value)" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+                    <option value="gpt-4o-mini">gpt-4o-mini</option>
+                </select>
+            </label>
+            <div id="lemuraModelPricingList" class="max-h-44 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50 p-2 text-[11px] text-slate-600">
+                قیمت‌ها در انتظار بارگذاری `/models` و فهرست رسمی قیمت لمورا هستند.
+            </div>
+            <p class="text-[10px] leading-relaxed text-slate-500">تخمین هر سؤال با فرض تقریبی ۱٬۵۰۰ توکن ورودی و ۸۰۰ توکن خروجی محاسبه می‌شود؛ RAG، تعداد سؤال، طول پاسخ و کش‌شدن توکن‌ها می‌تواند هزینه واقعی را تغییر دهد.</p>
+            <div class="grid grid-cols-2 gap-2">
+                <button type="button" onclick="testLemuraConnection()" class="px-3 py-2 rounded-xl bg-indigo-50 text-indigo-700 text-xs font-bold hover:bg-indigo-100">آزمون اتصال و کیف پول</button>
+                <button type="button" onclick="loadLemuraModels()" class="px-3 py-2 rounded-xl bg-slate-50 text-slate-700 text-xs font-bold hover:bg-slate-100">بارگذاری مدل‌ها</button>
+            </div>
+            <p id="lemuraConnectionMessage" class="text-xs text-slate-600 min-h-[18px]"></p>
             <div class="flex items-center justify-between gap-2 pt-2">
                 <button type="button" onclick="clearApiKey()" class="px-3 py-2 rounded-xl bg-rose-50 text-rose-700 text-xs font-bold hover:bg-rose-100">پاک کردن کلید</button>
                 <div class="flex items-center gap-2">
@@ -708,10 +783,22 @@
 
         // کلید جدید در localStorage تا با نسخه قبلی تداخل نداشته باشد
         const STORAGE_KEY = 'descriptive_exam_builder_v2';
+        const EXAM_LIBRARY_STORAGE_KEY = 'descriptive_exam_library_v1';
+        const LEMURA_API_BASE = 'https://lemura.ir/wp-json/lemuraai/v1';
+        const LEMURA_API_KEY_STORAGE = 'LEMURA_API_KEY';
+        const LEMURA_MODEL_STORAGE = 'LEMURA_MODEL';
+        const LEMURA_CONNECTION_STATUS_STORAGE = 'LEMURA_CONNECTION_STATUS_V1';
+        const LEMURA_LAST_BALANCE_STORAGE = 'LEMURA_LAST_BALANCE_V1';
+        const LEMURA_EXAM_MEMORY_STORAGE = 'LEMURA_EXAM_MEMORY_V1';
+        const LEMURA_PRICING_URL = 'https://lemura.ir/docs/pricing.json';
+        const LEMURA_PROMPT_INSTRUCTIONS = 'تو طراح حرفه‌ای آزمون‌های توصیفی و آموزشی هستی. درخواست یا متن فعلی کاربر و مبحثی که صریحاً خواسته، منبع اصلی و اولویت قطعی تولید است؛ هدف‌های قبلی آزمون و اسناد بازیابی‌شدهٔ نامرتبط را نادیده بگیر و هرگز موضوع دیگری را جایگزین نکن. اگر ورودی فقط یک موضوع یا درخواست است، درباره همان موضوع و متناسب با پایه سؤال بساز؛ اگر متن درس داده شده، از همان متن سؤال بساز. اسناد Collection را فقط وقتی به درخواست فعلی مربوط هستند به‌عنوان منبع کمکی به‌کار ببر. ساختار خروجی باید JSON معتبر با فیلدهای topics و questions باشد. برای هر سؤال فیلدهای type، topic، text و در صورت نیاز options، pairs، mathComponents را بگذار. سؤالات مفهومی و غیرتکراری بساز. هر سؤال ریاضی باید mathComponents معتبر و فرمول‌های LaTeX در قالب $...$ داشته باشد.';
 
         let appState = JSON.parse(JSON.stringify(defaultState));
+        let examLibrary = { activeId: null, exams: [] };
+        let examLibraryReady = false;
         let isMobilePreview = false;
         let uploadedPdf = null;
+        let lemuraPendingQuestionDocuments = [];
 
         function createQuestionImage(src) {
             return {
@@ -768,6 +855,13 @@
                         appState.questions.forEach(normalizeQuestionImages);
                     }
                 }
+                if (!appState.lemuraMemory) {
+                    const savedMemory = localStorage.getItem(LEMURA_EXAM_MEMORY_STORAGE);
+                    if (savedMemory) {
+                        const parsedMemory = JSON.parse(savedMemory);
+                        if (parsedMemory && parsedMemory.collectionName) appState.lemuraMemory = parsedMemory;
+                    }
+                }
             } catch (e) {
                 console.warn('خطا در بازیابی اطلاعات از حافظه مرورگر:', e);
             }
@@ -777,11 +871,202 @@
         function saveToStorage() {
             try {
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+                if (appState.lemuraMemory) {
+                    localStorage.setItem(LEMURA_EXAM_MEMORY_STORAGE, JSON.stringify(appState.lemuraMemory));
+                }
+                if (examLibraryReady && examLibrary.activeId) {
+                    const activeExam = examLibrary.exams.find(exam => exam.id === examLibrary.activeId);
+                    if (activeExam) {
+                        activeExam.state = JSON.parse(JSON.stringify(appState));
+                        activeExam.updatedAt = new Date().toISOString();
+                    }
+                    localStorage.setItem(EXAM_LIBRARY_STORAGE_KEY, JSON.stringify(examLibrary));
+                }
                 return true;
             } catch (e) {
                 console.warn('خطا در ذخیره‌سازی اطلاعات:', e);
                 return false;
             }
+        }
+
+        function createExamLibraryEntry(name, state = appState) {
+            return {
+                id: `exam_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 9)}`,
+                name: (name || 'آزمون جدید').trim().slice(0, 80),
+                updatedAt: new Date().toISOString(),
+                state: JSON.parse(JSON.stringify(state))
+            };
+        }
+
+        function initializeExamLibrary() {
+            try {
+                const raw = localStorage.getItem(EXAM_LIBRARY_STORAGE_KEY);
+                const saved = raw ? JSON.parse(raw) : null;
+                if (saved && Array.isArray(saved.exams)) {
+                    examLibrary.exams = saved.exams.filter(exam =>
+                        exam && typeof exam.id === 'string' && exam.state
+                        && exam.state.meta && Array.isArray(exam.state.questions)
+                        && exam.state.descriptive
+                    );
+                    examLibrary.activeId = examLibrary.exams.some(exam => exam.id === saved.activeId)
+                        ? saved.activeId
+                        : (examLibrary.exams[0]?.id || null);
+                }
+            } catch (error) {
+                console.warn('خطا در بازیابی فهرست آزمون‌ها:', error);
+            }
+
+            if (!examLibrary.exams.length) {
+                const entry = createExamLibraryEntry(appState.meta?.title || 'آزمون فعلی', appState);
+                examLibrary.exams = [entry];
+                examLibrary.activeId = entry.id;
+            } else {
+                const activeExam = examLibrary.exams.find(exam => exam.id === examLibrary.activeId);
+                if (activeExam) appState = JSON.parse(JSON.stringify(activeExam.state));
+            }
+
+            appState.settings = { ...defaultState.settings, ...appState.settings };
+            appState.questions.forEach(normalizeQuestionImages);
+            examLibraryReady = true;
+            saveToStorage();
+            renderExamLibraryControls();
+        }
+
+        function renderExamLibraryControls() {
+            const select = document.getElementById('examLibrarySelect');
+            const nameInput = document.getElementById('examLibraryName');
+            if (!select) return;
+            select.innerHTML = examLibrary.exams
+                .slice()
+                .sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)))
+                .map(exam => `<option value="${escapeHtml(exam.id)}">${escapeHtml(exam.name)}</option>`)
+                .join('');
+            select.value = examLibrary.activeId || '';
+            const activeExam = examLibrary.exams.find(exam => exam.id === examLibrary.activeId);
+            if (nameInput && activeExam && document.activeElement !== nameInput) {
+                nameInput.value = activeExam.name;
+            }
+        }
+
+        function renderLoadedExam() {
+            appState.settings = { ...defaultState.settings, ...appState.settings };
+            appState.questions = Array.isArray(appState.questions) ? appState.questions : [];
+            appState.questions.forEach(normalizeQuestionImages);
+            uploadedPdf = null;
+            const pdfInput = document.getElementById('aiPdfInput');
+            if (pdfInput) pdfInput.value = '';
+            const pdfPreview = document.getElementById('aiPdfPreview');
+            if (pdfPreview) pdfPreview.classList.add('hidden');
+            const pdfStatus = document.getElementById('lemuraPdfStatus');
+            if (pdfStatus) pdfStatus.textContent = 'وضعیت PDF: فایل جدید انتخاب نشده';
+            populateInputsFromState();
+            renderQuestionsEditor();
+            renderDescriptiveEditor();
+            renderPaper();
+            updateModeBadge();
+            updateLemuraMemoryUi();
+            const memory = getExamMemory();
+            const retryButton = document.getElementById('lemuraQuestionRetryButton');
+            if (retryButton) retryButton.classList.toggle('hidden', !memory.pendingQuestions.length);
+            renderExamLibraryControls();
+        }
+
+        function saveCurrentExam() {
+            const activeExam = examLibrary.exams.find(exam => exam.id === examLibrary.activeId);
+            if (!activeExam) {
+                showToast('آزمون فعالی برای ذخیره پیدا نشد.');
+                return;
+            }
+            const name = document.getElementById('examLibraryName').value.trim();
+            if (!name) {
+                showToast('برای آزمون یک نام وارد کنید.');
+                return;
+            }
+            activeExam.name = name.slice(0, 80);
+            if (!saveToStorage()) {
+                showToast('ذخیره آزمون در مرورگر ناموفق بود؛ فضای ذخیره‌سازی را بررسی کنید.');
+                return;
+            }
+            renderExamLibraryControls();
+            showToast(`آزمون «${activeExam.name}» ذخیره شد.`);
+        }
+
+        function createNewExam() {
+            if (!saveToStorage()) {
+                showToast('ذخیره آزمون فعلی ناموفق بود؛ آزمون جدید ساخته نشد.');
+                return;
+            }
+            const nameInput = document.getElementById('examLibraryName');
+            const activeExam = examLibrary.exams.find(exam => exam.id === examLibrary.activeId);
+            const requestedName = nameInput.value.trim();
+            const baseName = requestedName && (!activeExam || requestedName !== activeExam.name)
+                ? requestedName
+                : `آزمون جدید ${examLibrary.exams.length + 1}`;
+            const name = baseName.slice(0, 80);
+            const nextState = JSON.parse(JSON.stringify(defaultState));
+            nextState.meta.title = name;
+            nextState.meta.subject = '';
+            nextState.questions = [];
+            nextState.descriptive.rows = [];
+            const entry = createExamLibraryEntry(name, nextState);
+            examLibrary.exams.push(entry);
+            examLibrary.activeId = entry.id;
+            appState = JSON.parse(JSON.stringify(entry.state));
+            saveToStorage();
+            renderLoadedExam();
+            showToast(`آزمون «${name}» ساخته شد.`);
+        }
+
+        function loadSelectedExam() {
+            const selectedId = document.getElementById('examLibrarySelect').value;
+            const selectedExam = examLibrary.exams.find(exam => exam.id === selectedId);
+            if (!selectedExam) {
+                showToast('آزمون انتخاب‌شده پیدا نشد.');
+                return;
+            }
+            if (selectedId === examLibrary.activeId) {
+                showToast('همین آزمون در حال ویرایش است.');
+                return;
+            }
+            if (!saveToStorage()) {
+                showToast('ذخیره آزمون فعلی ناموفق بود؛ بارگذاری انجام نشد.');
+                return;
+            }
+            examLibrary.activeId = selectedExam.id;
+            appState = JSON.parse(JSON.stringify(selectedExam.state));
+            if (!saveToStorage()) {
+                showToast('بارگذاری شد، اما ذخیره وضعیت آزمون ناموفق بود.');
+            }
+            renderLoadedExam();
+            showToast(`آزمون «${selectedExam.name}» بارگذاری شد.`);
+        }
+
+        function deleteCurrentExam() {
+            const selectedId = document.getElementById('examLibrarySelect').value || examLibrary.activeId;
+            const selectedExam = examLibrary.exams.find(exam => exam.id === selectedId);
+            if (!selectedExam) {
+                showToast('آزمونی برای حذف انتخاب نشده است.');
+                return;
+            }
+            if (examLibrary.exams.length <= 1) {
+                showToast('حداقل یک آزمون باید در فهرست باقی بماند.');
+                return;
+            }
+            if (!window.confirm(`آزمون «${selectedExam.name}» حذف شود؟ این کار قابل بازگشت نیست.`)) return;
+            examLibrary.exams = examLibrary.exams.filter(exam => exam.id !== selectedId);
+            if (selectedId === examLibrary.activeId) {
+                const nextExam = examLibrary.exams[0];
+                examLibrary.activeId = nextExam.id;
+                appState = JSON.parse(JSON.stringify(nextExam.state));
+                renderLoadedExam();
+            } else {
+                renderExamLibraryControls();
+            }
+            if (!saveToStorage()) {
+                showToast('حذف شد، اما ذخیره فهرست آزمون‌ها در مرورگر ناموفق بود.');
+                return;
+            }
+            showToast(`آزمون «${selectedExam.name}» حذف شد.`);
         }
 
         // نمایش پیام اطلاع‌رسانی بدون استفاده از alert
@@ -965,21 +1250,11 @@
                 event.target.value = '';
                 return;
             }
-
-            const reader = new FileReader();
-            reader.onload = () => {
-                const base64 = String(reader.result || '').split(',')[1] || '';
-                if (!base64) {
-                    showToast('محتوای فایل PDF خوانده نشد.');
-                    return;
-                }
-                uploadedPdf = { name: file.name, mimeType: 'application/pdf', base64 };
-                document.getElementById('aiPdfFileName').textContent = `${file.name} (${Math.max(1, Math.round(file.size / 1024))} KB)`;
-                document.getElementById('aiPdfPreview').classList.remove('hidden');
-                showToast('فایل PDF پیوست شد.');
-            };
-            reader.onerror = () => showToast('خطا در خواندن فایل PDF.');
-            reader.readAsDataURL(file);
+            uploadedPdf = { file, name: file.name, size: file.size, mimeType: file.type || 'application/pdf', hash: '' };
+            document.getElementById('aiPdfFileName').textContent = `${file.name} (${Math.max(1, Math.round(file.size / 1024))} KB)`;
+            document.getElementById('aiPdfPreview').classList.remove('hidden');
+            document.getElementById('lemuraPdfStatus').textContent = 'وضعیت PDF: فایل موقت است؛ بعد از تأیید تولید آپلود می‌شود';
+            showToast('فایل PDF در حافظه موقت مرورگر آماده شد.');
         }
 
         function clearPdfUpload() {
@@ -987,10 +1262,11 @@
             document.getElementById('aiPdfInput').value = '';
             document.getElementById('aiPdfPreview').classList.add('hidden');
             document.getElementById('aiPdfFileName').textContent = '';
+            document.getElementById('lemuraPdfStatus').textContent = 'وضعیت PDF: فایل جدید انتخاب نشده';
         }
 
         function getApiKey() {
-            return localStorage.getItem('GEMINI_API_KEY') || '';
+            return localStorage.getItem(LEMURA_API_KEY_STORAGE) || '';
         }
 
         function updateModeBadge() {
@@ -998,7 +1274,7 @@
             const localDemo = document.getElementById('aiLocalDemoToggle').checked;
             const badge = document.getElementById('aiModeBadge');
             if (hasKey && !localDemo) {
-                badge.textContent = 'کلید ثبت شده؛ اتصال بررسی نشده';
+                badge.textContent = 'Lemura فعال؛ اتصال بررسی نشده';
                 badge.className = 'text-[11px] px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-800 font-bold';
             } else if (hasKey) {
                 badge.textContent = 'کلید ثبت شده؛ حالت نمونه روشن';
@@ -1007,10 +1283,12 @@
                 badge.textContent = 'بدون کلید؛ حالت نمونه';
                 badge.className = 'text-[11px] px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold';
             }
+            updateLemuraMemoryUi();
         }
 
         function openConnectionModal() {
             document.getElementById('modalApiKey').value = getApiKey();
+            document.getElementById('lemuraModelSelect').value = localStorage.getItem(LEMURA_MODEL_STORAGE) || 'gpt-4o-mini';
             document.getElementById('connectionModal').classList.remove('hidden');
         }
 
@@ -1018,13 +1296,18 @@
             document.getElementById('connectionModal').classList.add('hidden');
         }
 
-        function saveApiKey() {
+        async function saveApiKey() {
             const key = document.getElementById('modalApiKey').value.trim();
+            const model = document.getElementById('lemuraModelSelect').value || 'gpt-4o-mini';
             if (key) {
-                localStorage.setItem('GEMINI_API_KEY', key);
-                showToast('کلید Gemini API در مرورگر ذخیره شد.');
+                localStorage.setItem(LEMURA_API_KEY_STORAGE, key);
+                localStorage.setItem(LEMURA_MODEL_STORAGE, model);
+                showToast('کلید Lemura API در مرورگر ذخیره شد.');
+                await testLemuraConnection();
             } else {
-                localStorage.removeItem('GEMINI_API_KEY');
+                localStorage.removeItem(LEMURA_API_KEY_STORAGE);
+                localStorage.removeItem(LEMURA_MODEL_STORAGE);
+                setLemuraConnectionStatus('کلید ثبت نشده', 'کلید Lemura پاک شده است.');
                 showToast('کلید پاک شد؛ حالت آزمایشی محلی فعال است.');
             }
             updateModeBadge();
@@ -1032,10 +1315,686 @@
         }
 
         function clearApiKey() {
-            localStorage.removeItem('GEMINI_API_KEY');
+            localStorage.removeItem(LEMURA_API_KEY_STORAGE);
+            localStorage.removeItem(LEMURA_MODEL_STORAGE);
             document.getElementById('modalApiKey').value = '';
+            setLemuraConnectionStatus('کلید ثبت نشده', 'کلید Lemura پاک شده است.');
+            document.getElementById('lemuraBalanceStatus').textContent = 'نامشخص';
             updateModeBadge();
-            showToast('کلید Gemini API پاک شد.');
+            showToast('کلید Lemura API پاک شد.');
+        }
+
+        function createExamId() {
+            return `exam_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`.replace(/[^a-z0-9_-]/g, '').slice(0, 40);
+        }
+
+        function getExamMemory() {
+            if (!appState.lemuraMemory || typeof appState.lemuraMemory !== 'object') {
+                appState.lemuraMemory = {
+                    collectionName: createExamId(),
+                    collectionStatus: 'حافظه ایجاد نشده',
+                    pdfs: [],
+                    sourceTextHash: '',
+                    sourceTextStatus: '',
+                    pendingQuestions: [],
+                    lastError: ''
+                };
+                saveToStorage();
+            }
+            appState.lemuraMemory.pdfs = Array.isArray(appState.lemuraMemory.pdfs) ? appState.lemuraMemory.pdfs : [];
+            appState.lemuraMemory.pendingQuestions = Array.isArray(appState.lemuraMemory.pendingQuestions) ? appState.lemuraMemory.pendingQuestions : [];
+            appState.lemuraMemory.lastError = appState.lemuraMemory.lastError || '';
+            try {
+                localStorage.setItem(LEMURA_EXAM_MEMORY_STORAGE, JSON.stringify(appState.lemuraMemory));
+            } catch (e) {}
+            return appState.lemuraMemory;
+        }
+
+        function updateLemuraMemoryUi() {
+            const memory = getExamMemory();
+            const status = document.getElementById('lemuraMemoryStatus');
+            const collectionId = document.getElementById('lemuraCollectionId');
+            if (status) status.textContent = memory.collectionStatus || 'حافظه ایجاد نشده';
+            if (collectionId) collectionId.textContent = memory.collectionName || '-';
+            const list = document.getElementById('lemuraStoredPdfList');
+            if (list) {
+                list.innerHTML = memory.pdfs.map(pdf => `
+                    <div class="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-2 py-1">
+                        <span class="truncate">${escapeHtml(pdf.name)} <b class="${pdf.indexed ? 'text-emerald-700' : 'text-amber-700'}">${pdf.indexed ? 'ایندکس شده' : 'ذخیره نشده'}</b></span>
+                        <button type="button" onclick="removeLemuraPdf('${escapeHtml(pdf.hash)}')" class="shrink-0 text-rose-600 font-bold">حذف از حافظه</button>
+                    </div>
+                `).join('');
+            }
+        }
+
+        async function sha256Text(text) {
+            const bytes = new TextEncoder().encode(text);
+            const digest = await crypto.subtle.digest('SHA-256', bytes);
+            return Array.from(new Uint8Array(digest)).map(byte => byte.toString(16).padStart(2, '0')).join('');
+        }
+
+        async function sha256File(file) {
+            const digest = await crypto.subtle.digest('SHA-256', await file.arrayBuffer());
+            return Array.from(new Uint8Array(digest)).map(byte => byte.toString(16).padStart(2, '0')).join('');
+        }
+
+        function formatLemuraError(status, detail) {
+            const map = {
+                401: 'کلید Lemura معتبر نیست یا منقضی شده است.',
+                402: 'موجودی کیف پول Lemura کافی نیست.',
+                403: 'دسترسی به این عملیات مجاز نیست.',
+                404: 'Endpoint یا منبع در Lemura پیدا نشد.',
+                429: 'تعداد درخواست‌ها زیاد است؛ کمی بعد دوباره تلاش کنید.'
+            };
+            if (map[status]) return `HTTP ${status}: ${map[status]}`;
+            if (status >= 500) return `HTTP ${status}: خطای سرویس Lemura؛ لطفاً دوباره تلاش کنید.`;
+            return `HTTP ${status}: ${detail || 'درخواست ناموفق بود.'}`;
+        }
+
+        async function lemuraFetch(path, options = {}, timeoutMs = 45000) {
+            const key = getApiKey().trim();
+            if (!key) throw new Error('کلید Lemura ثبت نشده است.');
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), timeoutMs);
+            const headers = new Headers(options.headers || {});
+            headers.set('Authorization', `Bearer ${key}`);
+            if (options.body && !(options.body instanceof FormData) && !headers.has('Content-Type')) {
+                headers.set('Content-Type', 'application/json');
+            }
+            try {
+                const response = await fetch(`${LEMURA_API_BASE}${path}`, {
+                    ...options,
+                    headers,
+                    signal: controller.signal
+                });
+                const text = await response.text();
+                let data = null;
+                if (text) {
+                    try { data = JSON.parse(text); } catch { data = text; }
+                }
+                if (!response.ok) {
+                    const detail = typeof data === 'object' ? (data?.message || data?.error?.message || JSON.stringify(data)) : data;
+                    throw new Error(formatLemuraError(response.status, detail));
+                }
+                const costHeader = response.headers.get('X-Lemura-Cost-Exact') || response.headers.get('X-Lemura-Cost');
+                let cost = costHeader;
+                if (!cost && data && typeof data === 'object') {
+                    cost = data.cost ?? data.lemura?.cost ?? null;
+                }
+                if (cost !== null && cost !== undefined) {
+                    const costElement = document.getElementById('lemuraLastCost');
+                    if (costElement) costElement.textContent = `${String(cost).replace(/[^0-9.,۰-۹]/g, '')} (واحد اعلامی API)`;
+                }
+                return data;
+            } catch (error) {
+                if (error && error.name === 'AbortError') throw new Error('Timeout: پاسخ Lemura در زمان مقرر دریافت نشد.');
+                if (error instanceof TypeError) {
+                    throw new Error('خطای شبکه/CORS: مرورگر امکان مستقیم اتصال به Lemura را ندارد یا دسترسی شبکه قطع است. مانع CORS را برای origin مبدأ خود حل کنید.');
+                }
+                throw error;
+            } finally {
+                clearTimeout(timer);
+            }
+        }
+
+        function setLemuraConnectionStatus(statusText, detailText) {
+            const record = {
+                status: statusText,
+                detail: detailText || '',
+                checkedAt: new Date().toISOString()
+            };
+            const status = document.getElementById('lemuraConnectionStatus');
+            const message = document.getElementById('lemuraConnectionMessage');
+            if (status) status.textContent = record.status;
+            if (message) {
+                const checkedAt = new Date(record.checkedAt).toLocaleString('fa-IR');
+                message.textContent = `آخرین وضعیت (${checkedAt}): ${record.detail}`;
+            }
+            try {
+                localStorage.setItem(LEMURA_CONNECTION_STATUS_STORAGE, JSON.stringify(record));
+            } catch (error) {
+                console.warn('ذخیره وضعیت اتصال Lemura ناموفق بود:', error);
+            }
+        }
+
+        function restoreLemuraConnectionStatus() {
+            const status = document.getElementById('lemuraConnectionStatus');
+            const message = document.getElementById('lemuraConnectionMessage');
+            if (!getApiKey().trim()) {
+                setLemuraConnectionStatus('کلید ثبت نشده', 'برای اتصال، کلید Lemura را ثبت کنید.');
+                return null;
+            }
+            try {
+                const saved = JSON.parse(localStorage.getItem(LEMURA_CONNECTION_STATUS_STORAGE) || 'null');
+                if (saved && typeof saved.status === 'string' && saved.checkedAt) {
+                    if (status) status.textContent = saved.status;
+                    if (message) {
+                        const checkedAt = new Date(saved.checkedAt).toLocaleString('fa-IR');
+                        message.textContent = `آخرین وضعیت ذخیره‌شده (${checkedAt}): ${saved.detail || ''} در حال بررسی مجدد...`;
+                    }
+                    return saved;
+                }
+            } catch (error) {
+                console.warn('بازیابی وضعیت اتصال Lemura ناموفق بود:', error);
+            }
+            if (status) status.textContent = 'در حال بررسی اتصال...';
+            if (message) message.textContent = 'وضعیت قبلی موجود نیست؛ در حال بررسی اتصال Lemura.';
+            return null;
+        }
+
+        function restoreLemuraBalance() {
+            const balanceElement = document.getElementById('lemuraBalanceStatus');
+            const checkedAtElement = document.getElementById('lemuraBalanceCheckedAt');
+            if (!getApiKey().trim()) {
+                if (balanceElement) balanceElement.textContent = 'کلید ثبت نشده';
+                if (checkedAtElement) checkedAtElement.textContent = '';
+                return;
+            }
+            try {
+                const saved = JSON.parse(localStorage.getItem(LEMURA_LAST_BALANCE_STORAGE) || 'null');
+                if (saved && Number.isFinite(Number(saved.balance)) && saved.checkedAt) {
+                    if (balanceElement) balanceElement.textContent = `${Number(saved.balance).toLocaleString('fa-IR')} تومان`;
+                    if (checkedAtElement) {
+                        checkedAtElement.textContent = `آخرین دریافت: ${new Date(saved.checkedAt).toLocaleString('fa-IR')}`;
+                    }
+                } else if (balanceElement) {
+                    balanceElement.textContent = 'در انتظار دریافت';
+                }
+            } catch (error) {
+                console.warn('بازیابی موجودی ذخیره‌شده Lemura ناموفق بود:', error);
+                if (balanceElement) balanceElement.textContent = 'در انتظار دریافت';
+            }
+        }
+
+        async function refreshLemuraBalance() {
+            const balanceElement = document.getElementById('lemuraBalanceStatus');
+            const checkedAtElement = document.getElementById('lemuraBalanceCheckedAt');
+            const data = await lemuraFetch('/balance');
+            const rawValue = data?.balance ?? data?.wallet?.balance ?? data?.amount;
+            const value = typeof rawValue === 'number' ? rawValue : Number(rawValue);
+            if (!Number.isFinite(value)) {
+                throw new Error('پاسخ /balance فاقد فیلد عددی balance بود.');
+            }
+            const record = { balance: value, checkedAt: new Date().toISOString() };
+            if (balanceElement) balanceElement.textContent = `${value.toLocaleString('fa-IR')} تومان`;
+            if (checkedAtElement) checkedAtElement.textContent = `آخرین دریافت: ${new Date(record.checkedAt).toLocaleString('fa-IR')}`;
+            try {
+                localStorage.setItem(LEMURA_LAST_BALANCE_STORAGE, JSON.stringify(record));
+            } catch (error) {
+                console.warn('ذخیره موجودی Lemura ناموفق بود:', error);
+            }
+            return value;
+        }
+
+        async function testLemuraConnection() {
+            const message = document.getElementById('lemuraConnectionMessage');
+            const balance = document.getElementById('lemuraBalanceStatus');
+            if (!getApiKey().trim()) {
+                setLemuraConnectionStatus('کلید ثبت نشده', 'ابتدا کلید Lemura را وارد کنید.');
+                return;
+            }
+            try {
+                await lemuraFetch('/me');
+                setLemuraConnectionStatus('متصل', 'اتصال Lemura با موفقیت بررسی شد.');
+                try {
+                    await refreshLemuraBalance();
+                } catch (error) {
+                    if (balance) balance.textContent = 'دریافت نشد';
+                    if (message) message.textContent = `آخرین وضعیت اتصال: متصل؛ دریافت موجودی ناموفق: ${error.message}`;
+                }
+            } catch (error) {
+                setLemuraConnectionStatus('اتصال ناموفق', String(error.message));
+                showToast(String(error.message));
+            }
+        }
+
+        async function checkLemuraConnectionOnStartup() {
+            restoreLemuraConnectionStatus();
+            restoreLemuraBalance();
+            if (!getApiKey().trim()) return;
+            try {
+                await lemuraFetch('/me');
+                setLemuraConnectionStatus('متصل', 'اتصال Lemura هنگام بازشدن صفحه بررسی و تأیید شد.');
+                try {
+                    await refreshLemuraBalance();
+                } catch (error) {
+                    const balance = document.getElementById('lemuraBalanceStatus');
+                    if (balance) balance.textContent = 'دریافت ناموفق';
+                    console.warn('دریافت موجودی Lemura هنگام شروع ناموفق بود:', error);
+                }
+            } catch (error) {
+                setLemuraConnectionStatus('اتصال ناموفق', String(error.message));
+            }
+        }
+
+        let lemuraPricingModels = [];
+
+        function toPositiveNumber(value) {
+            if (typeof value === 'number' && Number.isFinite(value)) return value;
+            if (typeof value === 'string') {
+                const parsed = Number(value.replace(/[^0-9.,]/g, '').replace(/,/g, '.'));
+                return Number.isFinite(parsed) ? parsed : null;
+            }
+            return null;
+        }
+
+        function extractModelPrice(model, keys) {
+            for (const key of keys) {
+                const value = toPositiveNumber(model?.[key]);
+                if (value !== null) return value;
+            }
+            const nested = model?.pricing || model?.price || model?.cost;
+            if (nested && typeof nested === 'object') {
+                for (const key of keys) {
+                    const value = toPositiveNumber(nested?.[key]);
+                    if (value !== null) return value;
+                }
+            }
+            return null;
+        }
+
+        function estimateQuestionCost(inputPerMillion, outputPerMillion) {
+            if (!Number.isFinite(inputPerMillion) || !Number.isFinite(outputPerMillion)) return null;
+            const estimatedInputTokensPerQuestion = 1500;
+            const estimatedOutputTokensPerQuestion = 800;
+            return (inputPerMillion * estimatedInputTokensPerQuestion / 1000000)
+                + (outputPerMillion * estimatedOutputTokensPerQuestion / 1000000);
+        }
+
+        function formatToman(value) {
+            if (!Number.isFinite(value)) return 'نامشخص';
+            return `${value.toLocaleString('fa-IR', { maximumFractionDigits: value < 10 ? 2 : 0 })} تومان`;
+        }
+
+        function formatMillionPrice(value) {
+            return Number.isFinite(value)
+                ? value.toLocaleString('fa-IR', { maximumFractionDigits: 1 })
+                : 'نامشخص';
+        }
+
+        async function loadPublicLemuraPricing() {
+            try {
+                const response = await fetch(LEMURA_PRICING_URL, { cache: 'no-store' });
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                const data = await response.json();
+                lemuraPricingModels = Array.isArray(data?.models) ? data.models : [];
+                return lemuraPricingModels;
+            } catch (error) {
+                lemuraPricingModels = [];
+                return [];
+            }
+        }
+
+        function findLemuraModelPrice(modelId) {
+            const fromApi = lemuraPricingModels.find(model =>
+                model && (model.id === modelId || model.name === modelId)
+            );
+            if (fromApi) {
+                return {
+                    name: fromApi.name || modelId,
+                    input: extractModelPrice(fromApi, ['input_toman_per_1m', 'input_price', 'input_cost']),
+                    output: extractModelPrice(fromApi, ['output_toman_per_1m', 'output_price', 'output_cost']),
+                    cached: extractModelPrice(fromApi, ['cached_toman_per_1m', 'cached_input_toman_per_1m', 'cached_price'])
+                };
+            }
+            return null;
+        }
+
+        function renderLemuraModelPrices(entries) {
+            const list = document.getElementById('lemuraModelPricingList');
+            if (!list) return;
+            if (!entries.length) {
+                list.textContent = 'قیمت مدل‌ها در پاسخ API یا فهرست رسمی یافت نشد.';
+                return;
+            }
+            list.innerHTML = entries.map(entry => {
+                const estimate = estimateQuestionCost(entry.input, entry.output);
+                const estimateText = estimate === null ? 'هزینهٔ تخمینی هر سؤال نامشخص' : `تقریب هر سؤال: ${formatToman(estimate)}`;
+                return `<div class="border-b border-slate-200 py-1.5 last:border-b-0">
+                    <b class="text-slate-800">${escapeHtml(entry.name)}</b>
+                    <span class="text-slate-500"> (${escapeHtml(entry.id)})</span>
+                    <div>ورودی: ${entry.input === null ? 'نامشخص' : `${formatMillionPrice(entry.input)} تومان/میلیون توکن`} · خروجی: ${entry.output === null ? 'نامشخص' : `${formatMillionPrice(entry.output)} تومان/میلیون توکن`}</div>
+                    <div class="text-indigo-700 font-bold">${estimateText}</div>
+                </div>`;
+            }).join('');
+        }
+
+        async function loadLemuraModels() {
+            const message = document.getElementById('lemuraConnectionMessage');
+            const list = document.getElementById('lemuraModelPricingList');
+            if (list) list.textContent = 'در حال دریافت فهرست مدل‌ها و قیمت‌ها...';
+            try {
+                const [data] = await Promise.all([
+                    lemuraFetch('/models'),
+                    loadPublicLemuraPricing()
+                ]);
+                const candidates = [
+                    data?.models,
+                    data?.chat_models,
+                    data?.data?.models,
+                    data?.data,
+                    data?.items,
+                    data?.result,
+                    Array.isArray(data) ? data : null
+                ];
+                let rawModels = candidates.find(Array.isArray) || [];
+                if (!rawModels.length && data && typeof data === 'object') {
+                    const foundArrays = [];
+                    const visit = value => {
+                        if (!value || typeof value !== 'object') return;
+                        if (Array.isArray(value)) {
+                            foundArrays.push(value);
+                            value.forEach(visit);
+                            return;
+                        }
+                        Object.values(value).forEach(visit);
+                    };
+                    visit(data);
+                    rawModels = foundArrays.flat().filter(item => item && typeof item === 'object');
+                }
+                const models = rawModels.flat(Infinity);
+                const entries = [];
+                for (const model of models) {
+                    if (typeof model === 'string') {
+                        const id = model.trim();
+                        if (id) {
+                            const publicPrice = findLemuraModelPrice(id);
+                            entries.push({ id, name: publicPrice?.name || id, input: publicPrice?.input ?? null, output: publicPrice?.output ?? null });
+                        }
+                        continue;
+                    }
+                    const id = model?.id || model?.name || model?.model || model?.slug || model?.model_name;
+                    if (typeof id !== 'string' || !id.trim()) continue;
+                    const publicPrice = findLemuraModelPrice(id.trim());
+                    const input = extractModelPrice(model, [
+                        'input_toman_per_1m', 'input_price', 'input_cost',
+                        'input_price_per_million', 'input'
+                    ]) ?? publicPrice?.input ?? null;
+                    const output = extractModelPrice(model, [
+                        'output_toman_per_1m', 'output_price', 'output_cost',
+                        'output_price_per_million', 'output'
+                    ]) ?? publicPrice?.output ?? null;
+                    entries.push({
+                        id: id.trim(),
+                        name: model?.name && model.name !== id ? model.name : publicPrice?.name || id,
+                        input,
+                        output
+                    });
+                }
+                const uniqueEntries = entries.filter((entry, index, all) =>
+                    all.findIndex(item => item.id === entry.id) === index
+                );
+                const select = document.getElementById('lemuraModelSelect');
+                if (!uniqueEntries.length) {
+                    if (message) message.textContent = 'لیست مدل‌های مجاز برای کلید دریافت نشد.';
+                    renderLemuraModelPrices([]);
+                    return;
+                }
+                select.innerHTML = uniqueEntries.map(entry => {
+                    const estimate = estimateQuestionCost(entry.input, entry.output);
+                    const priceLabel = estimate === null
+                        ? 'قیمت نامشخص'
+                        : `تقریب هر سؤال ${formatToman(estimate)}`;
+                    return `<option value="${escapeHtml(entry.id)}">${escapeHtml(entry.name)} — ${priceLabel}</option>`;
+                }).join('');
+                const selected = localStorage.getItem(LEMURA_MODEL_STORAGE) || 'gpt-4o-mini';
+                select.value = uniqueEntries.some(entry => entry.id === selected)
+                    ? selected
+                    : (uniqueEntries.some(entry => entry.id === 'gpt-4o-mini') ? 'gpt-4o-mini' : uniqueEntries[0].id);
+                localStorage.setItem(LEMURA_MODEL_STORAGE, select.value);
+                renderLemuraModelPrices(uniqueEntries);
+                if (message) {
+                    message.textContent = lemuraPricingModels.length
+                        ? `مدل‌ها و قیمت رسمی از Lemura بارگذاری شدند (${uniqueEntries.length} مدل).`
+                        : `مدل‌ها بارگذاری شدند؛ فهرست رسمی قیمت به‌صورت مستقیم در دسترس نبود (${uniqueEntries.length} مدل).`;
+                }
+            } catch (error) {
+                if (message) message.textContent = String(error.message);
+            }
+        }
+
+        async function ensureLemuraCollection() {
+            if (!getApiKey().trim()) {
+                showToast('ابتدا کلید Lemura را ثبت کنید.');
+                return false;
+            }
+            const memory = getExamMemory();
+            if (memory.collectionStatus === 'آماده' && memory.collectionName) {
+                updateLemuraMemoryUi();
+                return true;
+            }
+            memory.collectionStatus = 'در حال ایجاد حافظه';
+            updateLemuraMemoryUi();
+            try {
+                try {
+                    await lemuraFetch(`/rag/collections/${encodeURIComponent(memory.collectionName)}`, {}, 15000);
+                    memory.collectionStatus = 'آماده';
+                    memory.lastError = '';
+                    saveToStorage();
+                    updateLemuraMemoryUi();
+                    return true;
+                } catch (existingError) {
+                    if (!String(existingError.message).includes('404')) throw existingError;
+                }
+                await lemuraFetch('/rag/collections', {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        name: memory.collectionName,
+                        description: `حافظه اختصاصی ${appState.meta.title || 'آزمون'}`,
+                        embedding_model: 'text-embedding-3-small'
+                    })
+                });
+                memory.collectionStatus = 'آماده';
+                memory.lastError = '';
+                saveToStorage();
+                updateLemuraMemoryUi();
+                showToast('حافظه اختصاصی آزمون آماده شد.');
+                return true;
+            } catch (error) {
+                const message = String(error.message || error);
+                const lower = message.toLowerCase();
+                if (message.includes('409') || lower.includes('exist') || lower.includes('already') || lower.includes('تکراری')) {
+                    memory.collectionStatus = 'آماده';
+                    memory.lastError = '';
+                    saveToStorage();
+                    updateLemuraMemoryUi();
+                    showToast('Collection قبلی بازیابی شد.');
+                    return true;
+                }
+                memory.collectionStatus = 'خطا در ذخیره‌سازی';
+                memory.lastError = message;
+                saveToStorage();
+                updateLemuraMemoryUi();
+                showToast(String(error.message));
+                return false;
+            }
+        }
+
+        async function extractPdfTextWithLemuraOcr(file) {
+            const dataUrl = await new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(String(reader.result || ''));
+                reader.onerror = () => reject(new Error('خواندن موقت PDF برای OCR ناموفق بود.'));
+                reader.readAsDataURL(file);
+            });
+            if (!dataUrl.startsWith('data:application/pdf;base64,')) {
+                throw new Error('ساخت داده موقت PDF برای OCR ناموفق بود.');
+            }
+            const result = await lemuraFetch('/ocr', {
+                method: 'POST',
+                body: JSON.stringify({
+                    model: 'mistral-ocr-4-0',
+                    document: { type: 'document_url', document_url: dataUrl }
+                })
+            }, 300000);
+            const pages = Array.isArray(result?.pages) ? result.pages : [];
+            const text = pages
+                .map(page => typeof page?.markdown === 'string' ? page.markdown : '')
+                .filter(Boolean)
+                .join('\n\n')
+                .trim();
+            if (!text) throw new Error('OCR لمورا هیچ متن قابل ذخیره‌ای از PDF برنگرداند.');
+            return text;
+        }
+
+        async function storePdfTextInCollection(text, pdf) {
+            const memory = getExamMemory();
+            const documentId = `pdf_${pdf.hash.slice(0, 32)}`;
+            const response = await lemuraFetch(`/rag/collections/${encodeURIComponent(memory.collectionName)}/documents`, {
+                method: 'POST',
+                body: JSON.stringify({
+                    documents: [{
+                        id: documentId,
+                        title: pdf.name,
+                        text,
+                        metadata: {
+                            kind: 'pdf',
+                            file_hash: pdf.hash
+                        }
+                    }],
+                    chunk_size: 700,
+                    chunk_overlap: 100,
+                    replace_documents: true
+                })
+            }, 120000);
+            return { documentId, response };
+        }
+
+        async function uploadAndIndexPendingPdf() {
+            if (!uploadedPdf) return true;
+            const memory = getExamMemory();
+            if (!await ensureLemuraCollection()) return false;
+            uploadedPdf.hash = uploadedPdf.hash || await sha256File(uploadedPdf.file);
+            const existing = memory.pdfs.find(pdf => pdf.hash === uploadedPdf.hash);
+            if (existing && existing.indexed && existing.fileId) {
+                document.getElementById('lemuraPdfStatus').textContent = 'وضعیت PDF: قبلاً آپلود و ایندکس شده است';
+                return true;
+            }
+            if (!uploadedPdf.file || uploadedPdf.file.size <= 0) {
+                throw new Error('فایل PDF خالی است یا فایل به‌درستی خوانده نشده است.');
+            }
+            let pdfStage = 'آپلود';
+            try {
+                getExamMemory().collectionStatus = 'در حال ذخیره فایل';
+                updateLemuraMemoryUi();
+                document.getElementById('lemuraPdfStatus').textContent = 'وضعیت PDF: در حال آپلود فایل';
+                const form = new FormData();
+                form.append('purpose', 'user_data');
+                form.append('file', uploadedPdf.file, uploadedPdf.name);
+                const uploaded = await lemuraFetch('/files', { method: 'POST', body: form }, 120000);
+                const fileId = uploaded?.id
+                    || uploaded?.file_id
+                    || uploaded?.data?.id
+                    || uploaded?.data?.file_id
+                    || uploaded?.file?.id
+                    || uploaded?.file?.file_id;
+                if (!fileId) throw new Error('پاسخ Lemura شناسه فایل را برنگرداند.');
+                try {
+                    await lemuraFetch(`/files/${encodeURIComponent(fileId)}?purpose=user_data`, {}, 30000);
+                } catch (fileCheckError) {
+                    document.getElementById('lemuraPdfStatus').textContent = `وضعیت PDF: آپلود شد؛ تأیید metadata: ${fileCheckError.message}`;
+                }
+                getExamMemory().collectionStatus = 'در حال ایندکس';
+                updateLemuraMemoryUi();
+                document.getElementById('lemuraPdfStatus').textContent = 'وضعیت PDF: در حال ایندکس';
+                pdfStage = 'ایندکس RAG';
+                const documentPayload = {
+                    file_ids: [fileId],
+                    chunk_size: 700,
+                    chunk_overlap: 100,
+                    replace_documents: false
+                };
+                let indexedDocumentId = fileId;
+                try {
+                    await lemuraFetch(`/rag/collections/${encodeURIComponent(memory.collectionName)}/documents`, {
+                        method: 'POST',
+                        body: JSON.stringify(documentPayload)
+                    }, 120000);
+                } catch (documentError) {
+                    if (!String(documentError.message).includes('400')) throw documentError;
+                    pdfStage = 'OCR جایگزین و ذخیره متن در RAG';
+                    document.getElementById('lemuraPdfStatus').textContent = 'ایندکس فایل ناموفق بود؛ استخراج متن PDF با OCR لمورا در حال انجام است';
+                    const extractedText = await extractPdfTextWithLemuraOcr(uploadedPdf.file);
+                    const stored = await storePdfTextInCollection(extractedText, {
+                        hash: uploadedPdf.hash,
+                        name: uploadedPdf.name
+                    });
+                    indexedDocumentId = stored.documentId;
+                }
+                const record = {
+                    hash: uploadedPdf.hash,
+                    name: uploadedPdf.name,
+                    size: uploadedPdf.size,
+                    fileId,
+                    indexed: true,
+                    documentId: indexedDocumentId,
+                    indexingMethod: indexedDocumentId === fileId ? 'file_id' : 'ocr_text'
+                };
+                memory.pdfs = memory.pdfs.filter(pdf => pdf.hash !== uploadedPdf.hash).concat(record);
+                memory.collectionStatus = 'آماده';
+                saveToStorage();
+                updateLemuraMemoryUi();
+                document.getElementById('lemuraPdfStatus').textContent = 'وضعیت PDF: آپلود و ایندکس موفق';
+                uploadedPdf = null;
+                document.getElementById('aiPdfInput').value = '';
+                document.getElementById('aiPdfPreview').classList.add('hidden');
+                return true;
+            } catch (error) {
+                memory.collectionStatus = 'خطا در ذخیره‌سازی';
+                memory.lastError = `${pdfStage} PDF: ${error.message}`;
+                saveToStorage();
+                updateLemuraMemoryUi();
+                document.getElementById('lemuraPdfStatus').textContent = 'وضعیت PDF: خطا در ذخیره‌سازی';
+                showToast(String(error.message));
+                return false;
+            }
+        }
+
+        async function storeSourceTextInMemory(sourceText) {
+            const memory = getExamMemory();
+            if (!sourceText) return true;
+            if (!await ensureLemuraCollection()) return false;
+            const hash = await sha256Text(sourceText);
+            if (memory.sourceTextHash === hash && memory.sourceTextStatus === 'ذخیره شده') return true;
+            try {
+                await lemuraFetch(`/rag/collections/${encodeURIComponent(memory.collectionName)}/documents`, {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        documents: [{
+                            id: 'exam_source_text',
+                            title: 'متن اصلی محتوای آزمون',
+                            text: sourceText,
+                            metadata: { kind: 'source', hash }
+                        }]
+                    })
+                });
+                memory.sourceTextHash = hash;
+                memory.sourceTextStatus = 'ذخیره شده';
+                saveToStorage();
+                return true;
+            } catch (error) {
+                memory.sourceTextStatus = `خطا: ${error.message}`;
+                saveToStorage();
+                throw error;
+            }
+        }
+
+        async function removeLemuraPdf(hash) {
+            const memory = getExamMemory();
+            const pdf = memory.pdfs.find(item => item.hash === hash);
+            if (!pdf) return;
+            try {
+                await lemuraFetch(`/rag/collections/${encodeURIComponent(memory.collectionName)}/documents/${encodeURIComponent(pdf.documentId || pdf.fileId)}`, {
+                    method: 'DELETE'
+                });
+            } catch (error) {
+                showToast(`حذف سند: ${error.message}`);
+                return;
+            }
+            memory.pdfs = memory.pdfs.filter(item => item.hash !== hash);
+            saveToStorage();
+            updateLemuraMemoryUi();
+            showToast('فایل و سند از حافظه آزمون حذف شد.');
         }
 
         function generateLocalQuestions(sourceText, grade, count, types, conceptual) {
@@ -1073,94 +2032,255 @@
             return { topics, questions };
         }
 
-        async function callGeminiAPI(apiKey, prompt, pdfAttachment) {
-            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${encodeURIComponent(apiKey)}`;
-            const parts = [{ text: prompt }];
-            if (pdfAttachment && pdfAttachment.base64) {
-                parts.push({ inlineData: { mimeType: pdfAttachment.mimeType || 'application/pdf', data: pdfAttachment.base64 } });
+        async function searchPreviousLemuraQuestions(topic) {
+            const memory = getExamMemory();
+            if (!await ensureLemuraCollection()) return [];
+            try {
+                const data = await lemuraFetch(`/rag/collections/${encodeURIComponent(memory.collectionName)}/search`, {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        query: `متن کامل سؤال‌های آزمون قبلی مرتبط با ${topic || appState.meta.subject}، همراه با مبحث و نوع سؤال`,
+                        top_k: 20,
+                        mode: 'hybrid',
+                        rerank: true,
+                        filter: { kind: 'question' }
+                    })
+                });
+                const candidates = [
+                    data?.results,
+                    data?.documents,
+                    data?.data?.results,
+                    data?.data?.documents,
+                    data?.data
+                ];
+                return candidates.find(Array.isArray) || [];
+            } catch (error) {
+                document.getElementById('lemuraMemoryStatus').textContent = `خطا در جست‌وجوی حافظه: ${error.message}`;
+                return [];
             }
-            const payload = {
-                contents: [{ role: 'user', parts }],
-                generationConfig: {
-                    responseMimeType: 'application/json',
-                    responseSchema: {
-                        type: 'OBJECT',
-                        properties: {
-                            topics: { type: 'ARRAY', items: { type: 'STRING' } },
-                            questions: {
-                                type: 'ARRAY',
-                                items: {
-                                    type: 'OBJECT',
-                                    properties: {
-                                        type: { type: 'STRING' },
-                                        topic: { type: 'STRING' },
-                                        text: { type: 'STRING' },
-                                        options: { type: 'ARRAY', items: { type: 'STRING' } },
-                                        pairs: {
-                                            type: 'ARRAY',
-                                            items: {
-                                                type: 'OBJECT',
-                                                properties: { left: { type: 'STRING' }, right: { type: 'STRING' } },
-                                                required: ['left', 'right']
-                                            }
-                                        },
-                                        mathComponents: {
-                                            type: 'ARRAY',
-                                            items: {
-                                                type: 'OBJECT',
-                                                properties: {
-                                                    type: { type: 'STRING' },
-                                                    expression: { type: 'STRING' },
-                                                    start: { type: 'NUMBER' },
-                                                    end: { type: 'NUMBER' },
-                                                    step: { type: 'NUMBER' },
-                                                    points: { type: 'STRING' },
-                                                    shape: { type: 'STRING' },
-                                                    labels: { type: 'STRING' },
-                                                    xMin: { type: 'NUMBER' },
-                                                    xMax: { type: 'NUMBER' },
-                                                    yMin: { type: 'NUMBER' },
-                                                    yMax: { type: 'NUMBER' },
-                                                    gridStep: { type: 'NUMBER' },
-                                                    coordinates: { type: 'STRING' },
-                                                    lines: { type: 'STRING' },
-                                                    content: { type: 'STRING' }
-                                                },
-                                                required: ['type']
-                                            }
-                                        }
-                                    },
-                                    required: ['type', 'topic', 'text']
-                                }
-                            }
-                        },
-                        required: ['topics', 'questions']
-                    }
+        }
+
+        function parseQuestionRecord(record) {
+            if (!record || typeof record !== 'object') return null;
+            const rawText = record.text ?? record.content ?? record.document?.text ?? '';
+            let payload = null;
+            if (typeof rawText === 'string') {
+                try {
+                    payload = JSON.parse(rawText);
+                } catch {
+                    payload = null;
                 }
+            }
+            return {
+                text: typeof payload?.text === 'string' ? payload.text : String(rawText || ''),
+                type: payload?.type || record.metadata?.question_type || record.type || '',
+                topic: payload?.topic || record.metadata?.topic || record.topic || record.skill || '',
+                options: Array.isArray(payload?.options) ? payload.options : record.options || [],
+                pairs: payload?.pairs || record.pairs || null,
+                mathComponents: payload?.mathComponents || []
             };
-            const response = await fetch(url, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(payload)
-            });
-            if (!response.ok) {
-                const rawError = await response.text();
-                let detail = rawError;
-                if (rawError) {
-                    try {
-                        const errorBody = JSON.parse(rawError);
-                        detail = errorBody?.error?.message || rawError;
-                    } catch {
-                        detail = rawError;
-                    }
+        }
+
+        function flattenQuestionRecords(records) {
+            return (Array.isArray(records) ? records : []).flatMap(record => {
+                if (record && Array.isArray(record.subQuestions) && record.subQuestions.length) {
+                    return record.subQuestions.map(parseQuestionRecord).filter(Boolean);
                 }
-                detail = detail.replace(/AIza[0-9A-Za-z_-]{20,}/g, '[API key redacted]');
-                throw new Error(`HTTP ${response.status}${detail ? `: ${detail.slice(0, 240)}` : ''}`);
+                const parsed = parseQuestionRecord(record);
+                return parsed ? [parsed] : [];
+            });
+        }
+
+        function normalizeDuplicateText(value) {
+            return String(value || '')
+                .toLowerCase()
+                .replace(/[يى]/g, 'ی')
+                .replace(/ك/g, 'ک')
+                .replace(/[۰-۹]/g, digit => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(digit)))
+                .replace(/پیدا\s+کردن|یافتن/g, 'یافت')
+                .replace(/مساوی/g, 'برابر')
+                .replace(/می\s+باشد/g, 'است')
+                .replace(/کسرهای|کسرها/g, 'کسر')
+                .replace(/درستی|صحیح|درست/g, 'درست')
+                .replace(/نادرست|غلط/g, 'غلط')
+                .replace(/[^\u0600-\u06FFa-z0-9]+/g, ' ')
+                .trim()
+                .replace(/\s+/g, ' ')
+                .split(' ')
+                .map(token => token.replace(/(هایی|های|ها|تر|ترین|شان|مان|تان)$/u, ''))
+                .join(' ');
+        }
+
+        function getQuestionComparisonText(question) {
+            const options = Array.isArray(question.options) ? question.options.join(' ') : '';
+            const pairs = question.pairs && typeof question.pairs === 'object'
+                ? JSON.stringify(question.pairs)
+                : question.matching ? JSON.stringify(question.matching) : '';
+            const math = Array.isArray(question.mathComponents)
+                ? JSON.stringify(question.mathComponents)
+                : question.math?.components ? JSON.stringify(question.math.components) : '';
+            return normalizeDuplicateText([
+                question.topic || question.skill,
+                question.text,
+                options,
+                pairs,
+                math
+            ].filter(Boolean).join(' '));
+        }
+
+        function isLikelyDuplicateQuestion(candidate, previous) {
+            const candidateText = getQuestionComparisonText(candidate);
+            const previousText = getQuestionComparisonText(previous);
+            if (!candidateText || !previousText) return false;
+            if (candidateText === previousText) return true;
+            const stopWords = new Set(['و', 'در', 'به', 'از', 'که', 'را', 'با', 'برای', 'این', 'آن', 'یک', 'چه', 'کدام', 'است', 'باشد', 'می', 'شود', 'کنید', 'کنند', 'زیر', 'درباره', 'مورد']);
+            const candidateTokens = new Set(candidateText.split(' ').filter(token => token.length > 1 && !stopWords.has(token)));
+            const previousTokens = new Set(previousText.split(' ').filter(token => token.length > 1 && !stopWords.has(token)));
+            if (candidateTokens.size < 3 || previousTokens.size < 3) return false;
+            let overlap = 0;
+            candidateTokens.forEach(token => {
+                if (previousTokens.has(token)) overlap++;
+            });
+            const jaccard = overlap / (candidateTokens.size + previousTokens.size - overlap);
+            const coverage = overlap / Math.min(candidateTokens.size, previousTokens.size);
+            const candidateTopic = normalizeDuplicateText(candidate.topic || candidate.skill);
+            const previousTopic = normalizeDuplicateText(previous.topic || previous.skill);
+            const sameTopic = !candidateTopic || !previousTopic || candidateTopic === previousTopic
+                || candidateTopic.includes(previousTopic) || previousTopic.includes(candidateTopic);
+            return overlap >= 4 && sameTopic && (jaccard >= 0.62 || coverage >= 0.88);
+        }
+
+        function removeDuplicateGeneratedQuestions(candidates, previousRecords) {
+            const previous = flattenQuestionRecords(previousRecords);
+            const accepted = [];
+            let duplicates = 0;
+            for (const candidate of candidates) {
+                const candidateParts = candidate.subQuestions?.length
+                    ? candidate.subQuestions
+                    : [candidate];
+                const matchesPrevious = candidateParts.some(part =>
+                    previous.some(oldQuestion => isLikelyDuplicateQuestion(part, oldQuestion))
+                    || accepted.some(acceptedQuestion => isLikelyDuplicateQuestion(part, acceptedQuestion))
+                );
+                if (matchesPrevious) {
+                    duplicates++;
+                    continue;
+                }
+                accepted.push(candidate);
+                previous.push(...candidateParts.map(parseQuestionRecord).filter(Boolean));
             }
-            const data = await response.json();
-            const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-            if (!raw) throw new Error('Gemini returned an empty response');
-            return JSON.parse(raw);
+            return { questions: accepted, duplicates };
+        }
+
+        async function callLemuraRAG(query, topic, previousQuestions = []) {
+            const memory = getExamMemory();
+            if (!await ensureLemuraCollection()) {
+                throw new Error(memory.lastError || 'Collection آزمون آماده نیست.');
+            }
+            const model = localStorage.getItem(LEMURA_MODEL_STORAGE) || 'gpt-4o-mini';
+            const previousSummaries = flattenQuestionRecords(previousQuestions)
+                .map(question => `نوع: ${question.type || 'نامشخص'}؛ مبحث: ${question.topic || topic}؛ متن: ${question.text}`)
+                .filter(item => item.length > 20);
+            const previousHint = previousSummaries.length
+                ? `این سؤال‌ها قبلاً در همین آزمون استفاده شده‌اند. از نظر متن، ساختار، مفهوم و هدف آموزشی مشابه هیچ‌کدام نساز و اگر موضوع اجباراً یکسان است زاویه و داده‌ها را کاملاً عوض کن:\n${previousSummaries.join('\n').slice(0, 12000)}`
+                : 'هیچ سؤال قبلی مرتبط بازیابی نشد.';
+            const data = await lemuraFetch(`/rag/collections/${encodeURIComponent(memory.collectionName)}/query`, {
+                method: 'POST',
+                body: JSON.stringify({
+                    query,
+                    model,
+                    top_k: 10,
+                    max_tokens: 5000,
+                    temperature: 0.7,
+                    instructions: `${LEMURA_PROMPT_INSTRUCTIONS} قبل از تولید، پرسش را با سؤال‌های قبلی پیام‌ها مقایسه کن؛ تکرار لفظی یا مفهومی ممنوع است.`,
+                    messages: [{ role: 'user', content: previousHint }]
+                })
+            });
+            const raw = data?.answer ?? data?.response ?? data?.output ?? data?.text;
+            if (!raw) throw new Error('پاسخ Lemura شامل فیلد answer معتبر نبود.');
+            let parsed = raw;
+            if (typeof raw === 'string') {
+                const jsonMatch = raw.match(/```(?:json)?\s*([\s\S]*?)```/i);
+                const jsonText = jsonMatch ? jsonMatch[1].trim() : raw.trim();
+                try { parsed = JSON.parse(jsonText); } catch {
+                    throw new Error('پاسخ Lemura JSON نامعتبر بود.');
+                }
+            }
+            if (!parsed || !Array.isArray(parsed.questions)) throw new Error('پاسخ Lemura ساختار topics/questions ندارد.');
+            return parsed;
+        }
+
+        async function storeGeneratedQuestionsInMemory(generatedQuestions) {
+            const memory = getExamMemory();
+            if (!await ensureLemuraCollection()) throw new Error('Collection آزمون آماده نیست.');
+            const documents = generatedQuestions.flatMap(question => {
+                const items = Array.isArray(question.subQuestions) && question.subQuestions.length
+                    ? question.subQuestions.map(item => ({ ...item, groupId: question.id }))
+                    : [question];
+                return items.map(item => ({
+                    id: item.id,
+                    title: `سؤال ${item.type}`,
+                    text: JSON.stringify({
+                        text: item.text,
+                        type: item.type,
+                        topic: item.skill,
+                        options: item.options || [],
+                        pairs: item.matching ? {
+                            left: item.matching.leftItems,
+                            right: item.matching.rightItems
+                        } : [],
+                        mathComponents: item.math?.components || []
+                    }, null, 2),
+                    metadata: {
+                        kind: 'question',
+                        question_type: item.type,
+                        topic: item.skill || appState.meta.subject,
+                        question_id: item.id,
+                        group_id: item.groupId || ''
+                    }
+                }));
+            });
+            lemuraPendingQuestionDocuments = documents;
+            try {
+                await lemuraFetch(`/rag/collections/${encodeURIComponent(memory.collectionName)}/documents`, {
+                    method: 'POST',
+                    body: JSON.stringify({ documents })
+                });
+                memory.pendingQuestions = [];
+                document.getElementById('lemuraQuestionRetryButton').classList.add('hidden');
+                saveToStorage();
+                return true;
+            } catch (error) {
+                memory.pendingQuestions = documents;
+                memory.collectionStatus = 'خطا در ذخیره‌سازی';
+                saveToStorage();
+                updateLemuraMemoryUi();
+                document.getElementById('lemuraQuestionRetryButton').classList.remove('hidden');
+                throw error;
+            }
+        }
+
+        async function retryPendingQuestionDocuments() {
+            const memory = getExamMemory();
+            if (!memory.pendingQuestions.length) {
+                lemuraPendingQuestionDocuments = [];
+                document.getElementById('lemuraQuestionRetryButton').classList.add('hidden');
+                return;
+            }
+            try {
+                await lemuraFetch(`/rag/collections/${encodeURIComponent(memory.collectionName)}/documents`, {
+                    method: 'POST',
+                    body: JSON.stringify({ documents: memory.pendingQuestions })
+                });
+                memory.pendingQuestions = [];
+                memory.collectionStatus = 'آماده';
+                saveToStorage();
+                updateLemuraMemoryUi();
+                document.getElementById('lemuraQuestionRetryButton').classList.add('hidden');
+                showToast('سؤال‌های معلق با موفقیت در حافظه ثبت شدند.');
+            } catch (error) {
+                showToast(`ثبت مجدد ناموفق: ${error.message}`);
+            }
         }
 
         function normalizeGeneratedMathComponents(question) {
@@ -1240,22 +2360,222 @@
             return components;
         }
 
+        function updateAITypeControls() {
+            const mode = document.getElementById('aiQuestionDistribution').value;
+            const manual = mode === 'manual';
+            const panel = document.getElementById('aiTypeCountControls');
+            const totalLabel = document.getElementById('aiTotalCountLabel');
+            const hint = document.getElementById('aiDistributionHint');
+            panel.classList.toggle('hidden', !manual);
+            panel.classList.toggle('grid', manual);
+            totalLabel.classList.toggle('hidden', manual);
+            const selectedTypes = new Set(
+                Array.from(document.querySelectorAll('.ai-type:checked')).map(input => input.value)
+            );
+            document.querySelectorAll('.ai-type-count').forEach(input => {
+                const type = input.id.replace('aiTypeCount_', '');
+                input.disabled = !manual || !selectedTypes.has(type);
+            });
+            if (manual) {
+                const total = Array.from(selectedTypes).reduce((sum, type) => {
+                    const input = document.getElementById(`aiTypeCount_${type}`);
+                    return sum + (input ? Math.max(0, Math.min(15, Number(input.value) || 0)) : 0);
+                }, 0);
+                hint.textContent = total > 15
+                    ? `مجموع سؤال‌ها و زیرمجموعه‌ها ${total} است؛ حداکثر مجموع مجاز ۱۵ است.`
+                    : `مجموع موارد درخواستی: ${total} از ۱۵. جاخالی و صحیح/غلط هرکدام در یک شمارهٔ اصلی و با تعداد زیرمجموعهٔ تعیین‌شده می‌آیند.`;
+                hint.className = total > 15
+                    ? 'text-[10px] leading-relaxed text-rose-600 font-bold'
+                    : 'text-[10px] leading-relaxed text-slate-500';
+            } else {
+                hint.textContent = 'جاخالی و صحیح/غلط در برگه هرکدام زیر یک شمارهٔ اصلی و با چند زیرمجموعه نوشته می‌شوند؛ پس تعداد شماره‌های نهایی ممکن است کمتر از موارد درخواستی باشد.';
+                hint.className = 'text-[10px] leading-relaxed text-slate-500';
+            }
+        }
+
+        function getAIQuestionPlan() {
+            const mode = document.getElementById('aiQuestionDistribution').value;
+            const selectedTypes = Array.from(document.querySelectorAll('.ai-type:checked')).map(input => input.value);
+            if (mode === 'manual' && !selectedTypes.length) {
+                throw new Error('برای تعیین تعداد، دست‌کم یک نوع سؤال را انتخاب کنید.');
+            }
+            const types = selectedTypes.length ? selectedTypes : ['descriptive', 'mcq'];
+            const plan = Object.fromEntries(types.map(type => [type, 0]));
+            if (mode === 'random') {
+                const count = Math.max(1, Math.min(15, Number(document.getElementById('aiCount').value) || 3));
+                for (let index = 0; index < count; index++) {
+                    const type = types[Math.floor(Math.random() * types.length)];
+                    plan[type]++;
+                }
+            } else {
+                for (const type of types) {
+                    const input = document.getElementById(`aiTypeCount_${type}`);
+                    plan[type] = Math.max(0, Math.min(15, Number(input?.value) || 0));
+                }
+                const total = Object.values(plan).reduce((sum, value) => sum + value, 0);
+                if (!total) throw new Error('برای نوع‌های انتخاب‌شده تعداد بیشتر از صفر وارد کنید.');
+                if (total > 15) throw new Error('مجموع تعداد سؤال‌ها و زیرمجموعه‌ها نباید از ۱۵ بیشتر شود.');
+            }
+            const activePlan = Object.fromEntries(Object.entries(plan).filter(([, value]) => value > 0));
+            const total = Object.values(activePlan).reduce((sum, value) => sum + value, 0);
+            return { plan: activePlan, types: Object.keys(activePlan), total, mode };
+        }
+
+        function generateLocalQuestionsForPlan(seed, grade, plan, conceptual) {
+            const results = [];
+            const topics = [];
+            for (const [type, count] of Object.entries(plan)) {
+                const generated = generateLocalQuestions(seed, grade, count, [type], conceptual);
+                results.push(...generated.questions);
+                topics.push(...generated.topics);
+            }
+            return { topics: [...new Set(topics)], questions: results };
+        }
+
+        function getQuestionTypePlanLabel(plan) {
+            const labels = {
+                descriptive: 'تشریحی',
+                mcq: 'چهارگزینه‌ای',
+                fill: 'جاخالی (زیرمجموعه)',
+                tf: 'صحیح/غلط (زیرمجموعه)',
+                match: 'وصل‌کردنی',
+                math: 'ریاضی'
+            };
+            return Object.entries(plan).map(([type, count]) => `${labels[type] || type}: ${count}`).join('، ');
+        }
+
+        function getAIQuestionGenerationContext(sourceText, configuredTopic) {
+            const source = String(sourceText || '').trim();
+            return {
+                topic: source ? source.replace(/\s+/g, ' ').slice(0, 180) : configuredTopic,
+                sourceDirective: source
+                    ? `درخواست یا متن فعلی کاربر (مبنای اصلی سؤال‌ها؛ بر اهداف قبلی و اسناد نامرتبط اولویت دارد):\n${source.slice(0, 5000)}`
+                    : `مبحث درخواستی: ${configuredTopic}`
+            };
+        }
+
+        function normalizeGeneratedQuestionType(type) {
+            const key = String(type || '')
+                .trim()
+                .toLowerCase()
+                .replace(/[\s-]+/g, '_')
+                .replace(/[^\w]/g, '');
+            const aliases = {
+                descriptive: 'descriptive',
+                essay: 'descriptive',
+                open_ended: 'descriptive',
+                short_answer: 'descriptive',
+                long_answer: 'descriptive',
+                mcq: 'mcq',
+                multiple_choice: 'mcq',
+                multiplechoice: 'mcq',
+                fill: 'blank',
+                blank: 'blank',
+                fill_in_the_blank: 'blank',
+                fill_blank: 'blank',
+                tf: 'tf',
+                true_false: 'tf',
+                truefalse: 'tf',
+                match: 'matching',
+                matching: 'matching',
+                math: 'math',
+                mathematical: 'math',
+                calculation: 'math'
+            };
+            return aliases[key] || '';
+        }
+
+        function getGeneratedQuestionText(question) {
+            if (!question || typeof question !== 'object') return '';
+            const text = [question.text, question.question, question.prompt, question.statement, question.content]
+                .find(value => typeof value === 'string' && value.trim());
+            return text ? text.trim() : '';
+        }
+
+        function collapseFillAndTrueFalseQuestions(questions) {
+            const groupedTypeNames = ['blank', 'tf'];
+            const groupedItems = questions.filter(question => groupedTypeNames.includes(question.type));
+            const groupedTypes = new Set();
+            const normalizedGroups = Object.fromEntries(groupedTypeNames.map(type => [
+                type,
+                groupedItems.filter(item => item.type === type).map(item => {
+                    let text = item.text.trim();
+                    const lines = text.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+                    if (lines.length > 1 && /جای\s*خالی|کامل\s*کنید|درستی|نادرستی|صحیح|غلط/.test(lines[0])) {
+                        lines.shift();
+                    }
+                    text = lines.join(' ').trim() || item.text.trim();
+                    return { ...item, text };
+                })
+            ]));
+            const hasBothTypes = normalizedGroups.blank.length > 0 && normalizedGroups.tf.length > 0;
+            const combinedSubQuestions = groupedTypeNames.flatMap(type => normalizedGroups[type]);
+            const result = [];
+            for (const question of questions) {
+                if (!groupedTypeNames.includes(question.type)) {
+                    result.push(question);
+                    continue;
+                }
+                if (hasBothTypes) {
+                    if (groupedTypes.size) continue;
+                    groupedTypes.add('mixed_group');
+                    result.push({
+                        id: `q_group_mixed_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
+                        type: 'mixed_group',
+                        text: 'جمله‌های جاخالی را کامل کنید و درستی یا نادرستی عبارت‌ها را مشخص کنید:',
+                        skill: combinedSubQuestions[0]?.skill || question.skill,
+                        extraSpace: 12,
+                        images: [],
+                        options: [],
+                        groupSections: groupedTypeNames
+                            .filter(type => normalizedGroups[type].length)
+                            .map(type => ({ type, items: normalizedGroups[type] })),
+                        subQuestions: combinedSubQuestions
+                    });
+                    continue;
+                }
+                if (groupedTypes.has(question.type)) continue;
+                groupedTypes.add(question.type);
+                const subQuestions = normalizedGroups[question.type];
+                const instruction = question.type === 'blank'
+                    ? 'جمله‌های زیر را با واژهٔ مناسب کامل کنید:'
+                    : 'درستی یا نادرستی عبارت‌های زیر را مشخص کنید:';
+                result.push({
+                    id: `q_group_${question.type}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
+                    type: question.type,
+                    text: `${instruction}\n${subQuestions.map((item, index) => `${toPersianDigits(index + 1)}) ${item.text}`).join('\n')}`,
+                    skill: subQuestions[0]?.skill || question.skill,
+                    extraSpace: 12,
+                    images: [],
+                    options: [],
+                    subQuestions
+                });
+            }
+            return result;
+        }
+
         async function generateQuestionsWithAI() {
             const sourceText = document.getElementById('aiSourceText').value.trim();
             const grade = document.getElementById('aiGrade').value;
-            const count = Math.max(1, Math.min(15, Number(document.getElementById('aiCount').value) || 3));
             const conceptual = document.getElementById('aiConceptualEmphasis').checked;
             const appendMode = document.getElementById('aiAppendMode').checked;
             const localDemo = document.getElementById('aiLocalDemoToggle').checked;
-            const selectedTypes = Array.from(document.querySelectorAll('.ai-type:checked')).map(input => input.value);
-            const types = selectedTypes.length ? selectedTypes : ['descriptive', 'mcq'];
+            let questionPlan;
+            try {
+                questionPlan = getAIQuestionPlan();
+            } catch (error) {
+                document.getElementById('aiStatusText').textContent = error.message;
+                showToast(error.message);
+                return;
+            }
+            const { plan, types, total } = questionPlan;
             const button = document.getElementById('btnGenerateAI');
             const status = document.getElementById('aiStatusText');
             const apiKey = getApiKey().trim();
 
             if (types.includes('math') && (!apiKey || localDemo)) {
-                status.textContent = 'برای تولید واقعی سؤال ریاضی، کلید Gemini را ثبت کنید و حالت نمونهٔ محلی را خاموش کنید.';
-                showToast('سؤال ریاضی آماده جایگزین هوش مصنوعی نمی‌شود؛ Gemini را فعال کنید.');
+                status.textContent = 'برای تولید واقعی سؤال ریاضی، کلید Lemura را ثبت کنید و حالت نمونهٔ محلی را خاموش کنید.';
+                showToast('سؤال ریاضی آماده جایگزین هوش مصنوعی نمی‌شود؛ Lemura را فعال کنید.');
                 return;
             }
 
@@ -1263,40 +2583,58 @@
             button.textContent = '⏳ در حال تولید سوال...';
             status.textContent = '';
             let result;
+            let previousQuestions = [];
             try {
                 if (apiKey && !localDemo) {
-                    const pdfNote = uploadedPdf ? `\nفایل PDF پیوست‌شده (${uploadedPdf.name}) را بررسی و سوال‌ها را از محتوای آن استخراج کن.` : '';
-                    const prompt = `برای ${grade} بر اساس متن یا فایل زیر دقیقاً ${count} سوال امتحانی بساز. انواع مجاز: ${types.join(', ')}. تاکید مفهومی: ${conceptual}.${pdfNote}
-اگر متن سؤال یا گزینهٔ چهارگزینه‌ای فرمول یا عبارت ریاضی دارد، آن را داخل $...$ بنویس تا در برگه درست نمایش داده شود؛ مثال: $\\frac{1}{2}$ یا $x^2$. بقیهٔ متن را معمولی بنویس.
-برای هر سوال از نوع math، علاوه بر متن سوال، حتماً mathComponents مناسب بساز (حداقل یک جزء و حداکثر دو جزء مرتبط). انواع جزء مجاز: formula، numberLine، geometry، arithmetic، dataTable و chart. برای فرمول از expression با نمادهای ریاضی یا نگارش لاتکِ پشتیبانی‌شده مانند \\frac{a}{b}، \\sqrt{x}، x^2 و \\times استفاده کن. برای محور اعداد فیلدهای start/end/step/points، برای شکل فیلدهای shape/labels و در صورت صفحه مختصات xMin/xMax/yMin/yMax/gridStep/coordinates، برای عملیات ستونی lines، و برای جدول یا نمودار content را با داده‌های درست و مرتبط پر کن. از ساخت ابزار نامرتبط خودداری کن. برای سؤال‌های غیرریاضی mathComponents را خالی بگذار.
-متن:\n${sourceText || appState.meta.subject}`;
-                    result = await callGeminiAPI(apiKey, prompt, uploadedPdf);
+                    if (!await uploadAndIndexPendingPdf()) {
+                        const reason = getExamMemory().lastError || 'خطای نامشخص در آپلود یا ایندکس PDF';
+                        status.textContent = `پردازش PDF موفق نبود: ${reason}`;
+                        return;
+                    }
+                    await storeSourceTextInMemory(sourceText);
+                    const configuredTopic = Array.isArray(appState.descriptive.rows) && appState.descriptive.rows[0]
+                        ? appState.descriptive.rows[0].objective
+                        : appState.meta.subject;
+                    const { topic, sourceDirective } = getAIQuestionGenerationContext(sourceText, configuredTopic);
+                    previousQuestions = await searchPreviousLemuraQuestions(topic);
+                    const query = `برای پایه ${grade} سؤال بساز. ${sourceDirective}. توزیع دقیق انواع و تعداد موارد: ${getQuestionTypePlanLabel(plan)}. برای هر مورد یک شیء مستقل در questions تولید کن. موردهای fill و tf را بعداً برنامه در هر نوع زیر یک شماره اصلی گروه‌بندی می‌کند؛ برای fill هر زیرمجموعه را یک شیء type=fill با متن مستقل بده و برای tf هر عبارت را یک شیء type=tf با متن مستقل بده. انواع غیر از ${types.join(', ')} را اضافه نکن. مقدار type باید دقیقاً یکی از این شناسه‌ها باشد: ${types.join(', ')}. متن کامل هر سؤال را در فیلد رشته‌ای text قرار بده. تاکید مفهومی: ${conceptual ? 'بله' : 'خیر'}. اگر سؤال قبلی وجود دارد از نظر مفهوم و ساختار تکرار نکن، اما هیچ سؤال قبلی یا سند بازیابی‌شدهٔ نامرتبط را مبنای موضوع قرار نده. فقط JSON معتبر شامل topics و questions برگردان.`;
+                    result = await callLemuraRAG(query, topic, previousQuestions);
                 } else {
                     const seed = sourceText || (uploadedPdf ? uploadedPdf.name.replace(/\.pdf$/i, '') : appState.meta.subject);
-                    result = generateLocalQuestions(seed, grade, count, types, conceptual);
+                    result = generateLocalQuestionsForPlan(seed, grade, plan, conceptual);
                     status.textContent = uploadedPdf
-                        ? `فایل «${uploadedPdf.name}» پیوست است؛ برای تحلیل محتوای PDF، کلید Gemini را ثبت و حالت آزمایشی را خاموش کنید.`
+                        ? `فایل «${uploadedPdf.name}» پیوست است؛ برای تحلیل محتوای PDF، کلید Lemura را ثبت و حالت آزمایشی را خاموش کنید.`
                         : 'سوال‌ها با حالت آزمایشی محلی تولید شدند.';
                 }
             } catch (error) {
                 const reason = error instanceof Error ? error.message.slice(0, 180) : 'خطای نامشخص';
-                if (types.includes('math')) {
-                    status.textContent = `اتصال Gemini ناموفق بود (${reason})؛ سؤال ریاضی اضافه نشد. کلید و اتصال را بررسی کنید.`;
-                    showToast('Gemini پاسخ نداد؛ جزئیات خطا در پیام بالای دکمه آمده است.');
-                    return;
-                }
-                result = generateLocalQuestions(sourceText || appState.meta.subject, grade, count, types, conceptual);
-                status.textContent = `Gemini پاسخ نداد (${reason})؛ به‌جای آن نمونهٔ محلی ساخته شد.`;
+                status.textContent = `خطای Lemura: ${reason} سؤال ساخته یا نمونهٔ جعلی نمایش داده نشد.`;
+                showToast('درخواست Lemura ناموفق بود؛ مجدداً تلاش کنید.');
+                return;
             } finally {
                 button.disabled = false;
                 button.textContent = '✨ تولید خودکار سوال';
             }
-
-            const typeMap = { descriptive: 'descriptive', mcq: 'mcq', fill: 'blank', blank: 'blank', tf: 'tf', match: 'matching', matching: 'matching', math: 'math' };
-            const generatedQuestions = (Array.isArray(result.questions) ? result.questions : []).slice(0, count)
-                .filter(question => question && typeof question.text === 'string' && question.text.trim())
+            const acceptedCounts = {};
+            const responseQuestions = Array.isArray(result.questions) ? result.questions : [];
+            const questionsWithText = responseQuestions
+                .filter(question => question && typeof question === 'object')
+                .map(question => ({
+                    ...question,
+                    type: normalizeGeneratedQuestionType(question.type) || 'descriptive',
+                    text: getGeneratedQuestionText(question)
+                }))
+                .filter(question => question.text);
+            const acceptedRawQuestions = questionsWithText.filter(question => {
+                const normalizedType = question.type;
+                const planType = normalizedType === 'blank' ? 'fill' : normalizedType === 'matching' ? 'match' : normalizedType;
+                if (!plan[planType] || (acceptedCounts[planType] || 0) >= plan[planType]) return false;
+                acceptedCounts[planType] = (acceptedCounts[planType] || 0) + 1;
+                return true;
+            });
+            let generatedQuestions = acceptedRawQuestions
                 .map((question, index) => {
-                    const type = typeMap[question.type] || 'descriptive';
+                    const type = question.type;
                     const pairs = Array.isArray(question.pairs)
                         ? question.pairs.filter(pair => pair && typeof pair.left === 'string' && typeof pair.right === 'string')
                         : [];
@@ -1328,16 +2666,39 @@
                     return normalized;
                 })
                 .filter(question => question.type !== 'math' || question.math.components.length > 0);
+            const duplicateCheck = removeDuplicateGeneratedQuestions(
+                generatedQuestions,
+                [...previousQuestions, ...appState.questions]
+            );
+            generatedQuestions = duplicateCheck.questions;
+            generatedQuestions = collapseFillAndTrueFalseQuestions(generatedQuestions);
 
             if (!generatedQuestions.length) {
-                const mathMissingTools = Array.isArray(result.questions) && result.questions.some(question =>
-                    question && typeMap[question.type] === 'math' && normalizeGeneratedMathComponents(question).length === 0
+                if (duplicateCheck.duplicates) {
+                    status.textContent = `همهٔ سؤال‌های تازه با سؤال‌های قبلی این آزمون تکراری یا بسیار مشابه بودند؛ چیزی به برگه اضافه نشد.`;
+                    showToast('سؤال تکراری به برگه اضافه نشد؛ دوباره با موضوع یا نوع متفاوت تلاش کنید.');
+                    return;
+                }
+                const mathMissingTools = responseQuestions.some(question =>
+                    question && normalizeGeneratedQuestionType(question.type) === 'math' && normalizeGeneratedMathComponents(question).length === 0
                 );
+                const emptyResponseReason = !responseQuestions.length
+                    ? 'پاسخ Lemura فهرست سؤال خالی فرستاد؛ متن منبع یا درخواست را تغییر دهید و دوباره تلاش کنید.'
+                    : !questionsWithText.length
+                        ? 'Lemura سؤال فرستاد، اما متن سؤال پیدا نشد؛ قالب پاسخ را بررسی کنید و دوباره تلاش کنید.'
+                        : 'نوع سؤال‌های پاسخ با نوع‌ها یا تعداد درخواستی هماهنگ نبود؛ توزیع را بررسی کنید و دوباره تلاش کنید.';
                 status.textContent = mathMissingTools
-                    ? 'Gemini سؤال ریاضی را بدون فرمول یا ابزار فرستاد؛ سؤال اضافه نشد. دوباره تولید کنید.'
-                    : 'سوالی از پاسخ دریافت نشد؛ متن یا تنظیمات را بررسی کنید و دوباره تلاش کنید.';
-                showToast(mathMissingTools ? 'سؤال ریاضی بدون ابزار از برگه کنار گذاشته شد.' : 'سوالی برای افزودن تولید نشد.');
+                    ? 'Lemura سؤال ریاضی را بدون فرمول یا ابزار فرستاد؛ سؤال اضافه نشد. دوباره تولید کنید.'
+                    : emptyResponseReason;
+                showToast(mathMissingTools ? 'سؤال ریاضی بدون ابزار از برگه کنار گذاشته شد.' : 'پاسخ Lemura سؤال قابل افزودن نداشت.');
                 return;
+            }
+            const actualGeneratedParts = Object.values(acceptedCounts).reduce((sum, value) => sum + value, 0);
+            if (actualGeneratedParts < total) {
+                status.textContent = `درخواست ${total} مورد بود؛ ${actualGeneratedParts} مورد معتبر دریافت شد.`;
+            }
+            if (duplicateCheck.duplicates) {
+                status.textContent = `${duplicateCheck.duplicates} سؤال تکراری یا بسیار مشابه حذف شد؛ فقط سؤال‌های جدید اضافه شدند.`;
             }
 
             appState.questions = appendMode
@@ -1358,13 +2719,22 @@
             appState.meta.grade = grade;
             document.getElementById('inp-grade').value = grade;
             saveToStorage();
+            if (apiKey && !localDemo) {
+                try {
+                    await storeGeneratedQuestionsInMemory(generatedQuestions);
+                    if (!status.textContent) status.textContent = 'سؤال‌ها تولید و در حافظه آزمون ثبت شدند.';
+                } catch (error) {
+                    status.textContent = `سؤال‌ها به برگه اضافه شدند، اما ثبت در حافظه ناموفق بود: ${error.message}`;
+                    showToast('سؤال‌ها اضافه شدند؛ وضعیت ثبت حافظه خطا دارد.');
+                }
+            }
             renderQuestionsEditor();
             renderDescriptiveEditor();
             renderPaper();
             if (!status.textContent) {
                 status.textContent = uploadedPdf
-                    ? `سوال‌ها با Gemini از فایل PDF «${uploadedPdf.name}» تولید شدند.`
-                    : 'سوال‌ها با Gemini تولید شدند.';
+                    ? `سوال‌ها با Lemura برای فایل PDF «${uploadedPdf.name}» تولید شدند.`
+                    : 'سوال‌ها با Lemura تولید شدند.';
             }
             showToast(`${generatedQuestions.length} سوال تولید و به برگه اضافه شد.`);
         }
@@ -2257,6 +3627,7 @@
                 mcq: { label: 'چهارگزینه‌ای', color: 'bg-emerald-100 text-emerald-700' },
                 blank: { label: 'جای خالی', color: 'bg-amber-100 text-amber-700' },
                 tf: { label: 'صحیح / غلط', color: 'bg-purple-100 text-purple-700' },
+                mixed_group: { label: 'جاخالی + صحیح / غلط', color: 'bg-violet-100 text-violet-700' },
                 matching: { label: 'وصل‌کردنی', color: 'bg-indigo-100 text-indigo-700' },
                 math: { label: 'ریاضی', color: 'bg-cyan-100 text-cyan-700' }
             };
@@ -2661,6 +4032,42 @@
                             `).join('')}
                         </div>
                     `;
+                } else if (q.type === 'mixed_group') {
+                    questionTextHtml = `<div class="font-medium text-slate-900">${formattedText}</div>`;
+                    typeSpecificBody = (Array.isArray(q.groupSections) ? q.groupSections : []).map(section => {
+                        const items = Array.isArray(section.items) ? section.items : [];
+                        if (section.type === 'blank') {
+                            return `
+                                <section class="mt-2">
+                                    <div class="font-bold text-slate-800 mb-1">جاخالی</div>
+                                    <div class="space-y-1.5">
+                                        ${items.map((item, itemIndex) => `<div>${toPersianDigits(itemIndex + 1)}) ${renderMathText(item.text)}</div>`).join('')}
+                                    </div>
+                                </section>
+                            `;
+                        }
+                        if (section.type === 'tf') {
+                            return `
+                                <section class="mt-2">
+                                    <div class="font-bold text-slate-800 mb-1">صحیح یا غلط</div>
+                                    <table class="w-full text-xs text-slate-700 border-collapse">
+                                        <tbody>
+                                            ${items.map((item, itemIndex) => `
+                                                <tr>
+                                                    <td class="py-1 pl-3 align-middle">${toPersianDigits(itemIndex + 1)}) ${renderMathText(item.text)}</td>
+                                                    <td class="py-1 text-left align-middle whitespace-nowrap">
+                                                        <span class="inline-flex items-center gap-1"><span class="w-3.5 h-3.5 border border-slate-600 inline-block"></span> صحیح</span>
+                                                        <span class="inline-flex items-center gap-1 mr-3"><span class="w-3.5 h-3.5 border border-slate-600 inline-block"></span> غلط</span>
+                                                    </td>
+                                                </tr>
+                                            `).join('')}
+                                        </tbody>
+                                    </table>
+                                </section>
+                            `;
+                        }
+                        return '';
+                    }).join('');
                 } else if (q.type === 'tf') {
                     const lines = q.text.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
                     const statementPattern = /^(?:[الف-ی]|[0-9۰-۹]+)[)）.،-]\s*/;
@@ -2840,12 +4247,23 @@
         // راه‌اندازی اولیه پس از بارگذاری کامل صفحه
         window.addEventListener('DOMContentLoaded', () => {
             loadFromStorage();
+            initializeExamLibrary();
             appState.questions.forEach(normalizeQuestionImages);
             populateInputsFromState();
             renderQuestionsEditor();
             renderDescriptiveEditor();
             renderPaper();
             updateModeBadge();
+            checkLemuraConnectionOnStartup();
+            getExamMemory();
+            updateLemuraMemoryUi();
+            const modelSelect = document.getElementById('lemuraModelSelect');
+            if (modelSelect) modelSelect.value = localStorage.getItem(LEMURA_MODEL_STORAGE) || 'gpt-4o-mini';
+            updateAITypeControls();
+            const pendingMemory = getExamMemory();
+            if (pendingMemory.pendingQuestions && pendingMemory.pendingQuestions.length) {
+                document.getElementById('lemuraQuestionRetryButton').classList.remove('hidden');
+            }
             if (window.lucide) {
                 lucide.createIcons();
             }
