@@ -239,6 +239,9 @@
             <button type="button" onclick="saveCurrentExam()" class="rounded-lg bg-indigo-600 px-2.5 py-1.5 text-xs font-bold text-white hover:bg-indigo-700">ذخیره</button>
             <button type="button" onclick="loadSelectedExam()" class="rounded-lg bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700 border border-slate-300 hover:bg-slate-100">بارگذاری</button>
             <button type="button" onclick="deleteCurrentExam()" class="rounded-lg bg-rose-50 px-2.5 py-1.5 text-xs font-bold text-rose-700 hover:bg-rose-100" title="حذف آزمون انتخاب‌شده">حذف</button>
+            <button type="button" onclick="exportCurrentExam()" class="rounded-lg bg-emerald-50 px-2.5 py-1.5 text-xs font-bold text-emerald-800 hover:bg-emerald-100" title="دریافت فایل قابل‌اشتراک آزمون">اشتراک JSON</button>
+            <button type="button" onclick="document.getElementById('examImportInput').click()" class="rounded-lg bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700 border border-slate-300 hover:bg-slate-100">ورود فایل</button>
+            <input id="examImportInput" type="file" accept=".json,application/json" onchange="importSharedExam(event)" class="hidden">
         </div>
 
         <!-- نشانگر وضعیت و دکمه‌های عملیاتی -->
@@ -1043,6 +1046,129 @@
             }
             renderExamLibraryControls();
             showToast(`آزمون «${activeExam.name}» ذخیره شد.`);
+        }
+
+        function createShareableExamData() {
+            const activeExam = examLibrary.exams.find(exam => exam.id === examLibrary.activeId);
+            return {
+                format: 'quesMaker-exam',
+                version: 1,
+                name: activeExam?.name || appState.meta.title || 'آزمون',
+                exportedAt: new Date().toISOString(),
+                state: {
+                    meta: appState.meta,
+                    settings: appState.settings,
+                    questions: appState.questions,
+                    descriptive: appState.descriptive
+                }
+            };
+        }
+
+        function exportCurrentExam() {
+            const activeExam = examLibrary.exams.find(exam => exam.id === examLibrary.activeId);
+            const examName = activeExam?.name || appState.meta.title || 'آزمون';
+            const safeName = String(examName).replace(/[<>:"/\\|?*\x00-\x1F]/g, '-').trim().slice(0, 80) || 'آزمون';
+            const blob = new Blob([JSON.stringify(createShareableExamData(), null, 2)], { type: 'application/json;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `${safeName}.json`;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+            showToast('فایل JSON آزمون آماده شد؛ آن را برای همکار بفرستید تا با «ورود فایل» باز کند.');
+        }
+
+        function normalizeSharedExamState(candidate) {
+            if (!candidate || typeof candidate !== 'object' || Array.isArray(candidate)
+                || !candidate.meta || typeof candidate.meta !== 'object'
+                || !Array.isArray(candidate.questions)
+                || !candidate.descriptive || typeof candidate.descriptive !== 'object') {
+                throw new Error('ساختار فایل آزمون معتبر نیست.');
+            }
+
+            const meta = { ...defaultState.meta, ...candidate.meta };
+            for (const key of ['bismillah', 'school', 'title', 'subject', 'grade', 'teacher', 'date', 'duration']) {
+                meta[key] = String(meta[key] ?? '');
+            }
+            const questions = candidate.questions.map((question, index) => {
+                if (!question || typeof question !== 'object' || Array.isArray(question) || typeof question.text !== 'string') {
+                    throw new Error(`متن سؤال شماره ${index + 1} معتبر نیست.`);
+                }
+                return {
+                    ...question,
+                    type: typeof question.type === 'string' ? question.type : 'descriptive',
+                    options: Array.isArray(question.options) ? question.options.map(String) : [],
+                    answer: String(question.answer ?? '')
+                };
+            });
+            const descriptive = {
+                ...defaultState.descriptive,
+                ...candidate.descriptive,
+                title: String(candidate.descriptive.title ?? defaultState.descriptive.title),
+                summary: String(candidate.descriptive.summary ?? ''),
+                rows: Array.isArray(candidate.descriptive.rows)
+                    ? candidate.descriptive.rows.map(row => {
+                        if (!row || typeof row !== 'object' || Array.isArray(row)) {
+                            throw new Error('یکی از ردیف‌های ارزشیابی توصیفی معتبر نیست.');
+                        }
+                        return {
+                            ...row,
+                            objective: String(row.objective ?? ''),
+                            level: String(row.level ?? ''),
+                            comment: String(row.comment ?? '')
+                        };
+                    })
+                    : []
+            };
+
+            return {
+                meta,
+                settings: { ...defaultState.settings, ...(candidate.settings || {}) },
+                questions,
+                descriptive
+            };
+        }
+
+        async function importSharedExam(event) {
+            const input = event.target;
+            const file = input.files && input.files[0];
+            if (!file) return;
+            try {
+                if (file.size <= 0 || file.size > 50 * 1024 * 1024) {
+                    throw new Error('حجم فایل باید بیشتر از صفر و حداکثر ۵۰ مگابایت باشد.');
+                }
+                const raw = JSON.parse(await file.text());
+                if (raw?.format && raw.format !== 'quesMaker-exam') {
+                    throw new Error('این فایل خروجی معتبر سامانه آزمون نیست.');
+                }
+                if (raw?.format === 'quesMaker-exam' && raw.version !== 1) {
+                    throw new Error('نسخه فایل آزمون پشتیبانی نمی‌شود.');
+                }
+                const candidate = raw?.format === 'quesMaker-exam' ? raw.state : raw;
+                const importedState = normalizeSharedExamState(candidate);
+                const importedName = String(raw?.name || importedState.meta.title || file.name.replace(/\.json$/i, ''))
+                    .trim().slice(0, 80) || 'آزمون واردشده';
+                const previousState = appState;
+                const previousLibrary = JSON.parse(JSON.stringify(examLibrary));
+                const entry = createExamLibraryEntry(importedName, importedState);
+                examLibrary.exams.push(entry);
+                examLibrary.activeId = entry.id;
+                appState = JSON.parse(JSON.stringify(entry.state));
+                if (!saveToStorage()) {
+                    appState = previousState;
+                    examLibrary = previousLibrary;
+                    renderExamLibraryControls();
+                    throw new Error('ذخیره آزمون واردشده در مرورگر ناموفق بود؛ فضای ذخیره‌سازی را بررسی کنید.');
+                }
+                renderLoadedExam();
+                showToast(`آزمون «${importedName}» وارد شد و به فهرست آزمون‌ها اضافه شد.`);
+            } catch (error) {
+                showToast(`ورود فایل ناموفق بود: ${error.message}`);
+            } finally {
+                input.value = '';
+            }
         }
 
         function createNewExam() {
